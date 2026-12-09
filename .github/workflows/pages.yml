@@ -1,8 +1,7 @@
 name: Deploy to GitHub Pages
 
+# النشر يدوي فقط: لا يُنشر التطبيق عاماً دون موافقة صريحة (CLAUDE.md)
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:
