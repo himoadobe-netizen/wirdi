@@ -382,6 +382,7 @@ function renderWird() {
     const tmDone = !!st.log[addDays(T(), 1)]?.done;
     current = seg || null;
     $('#wirdMeta').textContent = 'منجز ✓';
+    $('#shellTop').style.setProperty('--prog', 1);
     renderTiles(D, true);
     card.innerHTML = `<div class="card surface wsolo"><div class="done-box"><div class="big">🌿</div>
         <h3>${ahead ? 'أتممت ورد الغد مبكراً' : 'تمّ ورد اليوم — بارك الله فيك'}</h3>
@@ -406,6 +407,7 @@ function renderWird() {
   const n = TABS.filter((k) => items[k]).length, ok = TABS.filter((k) => items[k] && rated[k]).length;
   $('#wirdMeta').textContent = `${ok} / ${n} مقيَّم`;
   $('#drMeta').textContent = `${ok} / ${n}`;
+  $('#shellTop').style.setProperty('--prog', n ? ok / n : 0);
   renderTiles(D, false);
 
   // ---- المراجعة البعيدة قبل تفعيلها: حالة هادئة
@@ -466,6 +468,7 @@ function renderWird() {
       <div id="pslot"></div>`}
     </div>
     <aside class="wside surface">
+      <div class="wsteps" role="tablist" aria-label="مسارات ورد اليوم">${TABS.filter((k) => items[k]).map((k) => `<button class="ws k-${k} ${k === curTab ? 'on' : ''} ${rated[k] ? 'r-' + rated[k] : ''} ${k === 'new' && locked ? 'lock' : ''}" data-gt="${k}" role="tab" aria-selected="${k === curTab}"><i></i>${KIND[k].short}</button>`).join('')}</div>
       <div class="wc-head"><div>
         <button class="wc-kind k-${curTab}" id="kindBtn" title="تغيير المسار"><i></i>${KIND[curTab].t}${others ? ` <span class="kmore">+${others} ▾</span>` : ''}</button>
         <h2>${item ? M.label(item) : '—'}</h2><small>${sub}</small></div>${item ? chip : ''}</div>
@@ -484,6 +487,7 @@ function renderWird() {
       <button class="cta" id="complete" ${TABS.some((k) => items[k]) ? '' : 'disabled'}>إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button>
     </aside>`;
   $('#kindBtn').onclick = openDrawer;
+  $$('[data-gt]', card).forEach((b) => (b.onclick = () => { const k = b.dataset.gt; if (k === curTab) return; curTab = k; tasmee = k === 'near' && !rated.near; renderWird(); }));
 
   // ---- الأحداث
   const go = (k) => { if (!items[k]) return; curTab = k; tasmee = k === 'near' && !rated.near; renderWird(); };

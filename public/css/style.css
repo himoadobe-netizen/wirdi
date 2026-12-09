@@ -705,3 +705,78 @@ body.dr-on{overflow:hidden}
 }
 @media (min-width:1100px){.shell-top{margin:-32px -36px 18px;padding:10px 36px}}
 @media (min-width:768px) and (max-width:1099px){.shell-top{margin:calc(-1 * (var(--sat) + 24px)) -24px 14px;padding-inline:24px}}
+
+/* ======================= v22: تلميع الواجهة ======================= */
+/* الهيدر: شريط تقدّم رفيع لورد اليوم + كبسولات أوضح */
+.shell-top{--prog:0}
+.shell-top::after{content:"";position:absolute;inset-inline-start:0;bottom:-1px;height:2px;border-radius:2px;
+  width:calc(var(--prog) * 100%);background:linear-gradient(90deg,var(--accent),var(--good));transition:width .5s ease}
+.hbrand .logo.sm{width:36px;height:36px;border-radius:12px}
+.hbrand .bt b{font-size:17px;letter-spacing:-.2px}
+.hstats{background:var(--surface-2);border-color:transparent;box-shadow:none;height:36px;padding:0 12px}
+.hstats .hs:first-child b{color:var(--accent)}
+[data-theme=light] .hstats .hs:first-child b{color:var(--accent-2)}
+.top-act{display:flex;gap:6px}
+.shell-top .icon-btn{background:transparent;border-color:transparent;box-shadow:none}
+.shell-top .icon-btn:hover{background:var(--surface-2)}
+
+/* المصحف: أوضح وأقرب للحافة على الجوال */
+.wmain .paper{border-radius:20px}
+.wmain .paper .loc{top:10px;left:12px;font-size:11px;padding:3px 9px;border-radius:999px}
+.wmain .tasmee-hint{display:inline-flex;align-items:center;gap:6px;margin:8px auto 0;padding:4px 12px;border-radius:999px;
+  background:var(--surface-2);font-size:11px;width:auto}
+.wmain{display:flex;flex-direction:column}
+.wmain>.tasmee-hint{align-self:center}
+
+/* البطاقة الجانبية: أخفّ وأوضح */
+.wside{padding:12px 14px 14px;display:flex;flex-direction:column}
+.wsteps{display:flex;gap:3px;padding:3px;margin:0 -4px 12px;border-radius:14px;background:var(--surface-2);overflow-x:auto;scrollbar-width:none}
+.wsteps::-webkit-scrollbar{display:none}
+.ws{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 9px;border-radius:11px;
+  font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;transition:.18s}
+.ws i{width:7px;height:7px;border-radius:50%;background:var(--faint,var(--muted));opacity:.55}
+.ws.k-near i{background:var(--teal)}.ws.k-new i{background:var(--accent)}.ws.k-asc i{background:var(--violet)}.ws.k-desc i{background:var(--blue)}.ws.k-far i{background:var(--warn)}
+.ws.r-good i,.ws.r-weak i{opacity:1;width:14px;height:14px;display:grid;place-items:center}
+.ws.r-good i{background:var(--good)!important}.ws.r-weak i{background:var(--warn)!important}
+.ws.r-good i::after{content:"✓";font-size:9px;color:#fff;font-style:normal;font-weight:800}
+.ws.r-weak i::after{content:"↻";font-size:9px;color:#fff;font-style:normal;font-weight:800}
+.ws.lock{opacity:.55}
+.ws.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.ws.on i{opacity:1}
+.wside .wc-head{margin-bottom:8px}
+.wside .wc-kind{padding:3px 10px 3px 8px;border-radius:999px;background:var(--surface-2);font-size:11px}
+.wside .wc-head h2{font-size:17px;margin-top:4px}
+.wside .badges{gap:5px;margin-bottom:8px}
+.wside .badge{font-size:11px;padding:4px 9px;border-radius:10px}
+.wside .parts{padding:3px;border-radius:14px;background:var(--surface-2);gap:3px}
+.wside .pt{flex:1 0 auto;border-radius:11px;padding:6px 10px;background:transparent}
+.wside .pt.on{background:var(--surface)}
+.wside .tools:not(.rate){border-top:1px solid var(--stroke);padding-top:10px;margin-top:4px}
+.wside .tools:not(.rate) .btn{padding:8px 10px;font-size:12.5px;background:transparent;border-color:var(--stroke-hi)}
+.wside .tools:not(.rate) .btn.on{background:var(--accent-soft);border-color:var(--accent)}
+.wside .extra .xbtn{padding:8px;font-size:12px}
+.wside .rate-label{margin-top:12px;font-weight:700}
+.wside .rate .btn{padding:11px 8px}
+.wside .rate .btn.good{background:var(--good-soft);color:var(--good)}
+.wside .rate .btn.weak{background:var(--warn-soft);color:var(--warn)}
+.wside .rate .btn.on{box-shadow:inset 0 0 0 1.5px currentColor}
+.wside .cta{margin-top:12px;box-shadow:0 6px 16px var(--accent-soft)}
+
+/* القائمة: رأس بشعار وتباعد أهدأ */
+.dr-panel{border-inline-start:1px solid var(--stroke)}
+.dr-mods .mod{background:var(--surface);border-color:var(--stroke)}
+.dr-mods .mod.on{background:var(--ink);color:var(--ink-text)}
+
+@media (max-width:767px){
+  .wmain .paper{border-radius:16px}
+  .wside{border-radius:20px}
+}
+@media (min-width:1000px){
+  .wird{grid-template-columns:minmax(0,1fr) 350px;gap:22px}
+  .wside{top:84px;max-height:calc(100vh - 100px);overflow-y:auto}
+}
+.wside .tools:not(.rate) .btn.ink{color:var(--text)}
+.wside .wsteps:not(:empty) + .wc-head .wc-kind{display:none}
+.wside .wsteps:empty{display:none}
+.wmain>.paper,.wmain>.player,.wmain>.lockbox{width:100%}
+.wside>*{width:100%;margin-inline:0!important}
