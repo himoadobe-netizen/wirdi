@@ -1,11 +1,9 @@
 # ملفات المصدر الخام والملفات الضخمة المحلية
 *.xapk
 extracted_apk/
+extracted_jami/
 public/mushaf_awqaf.pdf
 public/_local/
-public/lines/
-public/lines_dark/
-public/pages/
 public/*.bat
 public/review.html
 public/sync-test.html
