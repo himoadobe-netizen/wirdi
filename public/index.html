@@ -25,7 +25,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-tab="wird">
@@ -252,31 +252,39 @@
 
 <!-- ============ المشغل الصوتي المدمج (يُنقل داخل بطاقة الورد تحت المصحف) ============ -->
 <div class="player none" id="player">
-  <div class="prow">
+  <!-- v23: مشغّل واضح — زر تشغيل كبير، الآية السابقة/التالية، التكرار والسرعة والقارئ ظاهرة دون قوائم -->
+  <div class="ptop">
+    <div class="ttl"><b data-p="title">—</b><small data-p="sub"></small></div>
+    <span data-p="time" class="ptime"></span>
+    <button class="pbtn sm ghost" data-p="min" aria-label="طيّ المشغّل" title="طيّ إلى زر صغير">⌄</button>
+  </div>
+  <div class="pbar"><i data-p="fill"></i><input type="range" min="0" max="1000" value="0" data-p="seek" aria-label="الموضع داخل المقطع"></div>
+  <div class="pctl">
+    <button class="pbtn side on" data-p="loop" aria-label="تكرار المقطع" title="تكرار المقطع"><span>🔁</span><small>تكرار</small></button>
+    <button class="pbtn mid" data-p="prev" aria-label="الآية السابقة" title="الآية السابقة">⏭</button>
     <button class="pbtn play" data-p="play" aria-label="تشغيل آيات المقطع">▶</button>
-    <div class="pmid">
-      <div class="ttl"><b data-p="title">—</b><small data-p="sub"></small></div>
-      <div class="pbar"><i data-p="fill"></i><input type="range" min="0" max="1000" value="0" data-p="seek" aria-label="الموضع داخل المقطع"></div>
-    </div>
-    <button class="pbtn sm on" data-p="loop" aria-label="تكرار المقطع" title="تكرار المقطع">🔁</button>
-    <button class="pbtn sm" data-p="more" aria-label="خيارات" title="خيارات">⋯</button>
-    <button class="pbtn sm" data-p="min" aria-label="طيّ المشغّل" title="طيّ إلى زر صغير">⌄</button>
+    <button class="pbtn mid" data-p="next" aria-label="الآية التالية" title="الآية التالية">⏮</button>
+    <button class="pbtn side txt" data-p="speed" aria-label="السرعة"><span>1x</span><small>السرعة</small></button>
+  </div>
+  <div class="prd">
+    <label class="rchip">🎙<select data-p="reader" aria-label="القارئ"></select></label>
+    <button class="pmore-btn" data-p="more" aria-label="ضبط بداية ونهاية المقطع">ضبط المقطع</button>
+    <input type="file" accept="audio/*" data-p="file" class="hidden">
   </div>
   <div class="pmore">
-    <div class="pline"><span data-p="time" class="ptime"></span><span data-p="abinfo"></span></div>
-    <div class="pline">
-      <button class="btn" data-p="prev">الآية السابقة</button>
-      <button class="btn" data-p="next">الآية التالية</button>
-      <button class="pbtn txt" data-p="speed" aria-label="السرعة">1x</button>
-    </div>
+    <div class="pline"><span data-p="abinfo"></span></div>
     <div class="pline">
       <button class="btn" data-p="setA" title="ضبط يدوي لبداية المقطع">البداية هنا</button>
       <button class="btn" data-p="setB" title="ضبط يدوي لنهاية المقطع">النهاية هنا</button>
       <button class="btn" data-p="clearAB" title="العودة لحدود الآيات">↺</button>
-      <select data-p="reader" aria-label="القارئ"></select>
-      <input type="file" accept="audio/*" data-p="file" class="hidden">
     </div>
   </div>
+</div>
+<!-- v23: شريط سفلي ثابت على الجوال تحت الإبهام: الصوت + «متقن ← التالي» + «أعيدها» -->
+<div class="actbar hidden" id="actbar" role="toolbar" aria-label="المهمة الحالية">
+  <button class="ab-play" id="abPlay" aria-label="تشغيل الصوت">▶</button>
+  <button class="ab-good" id="abGood">✓ متقن</button>
+  <button class="ab-weak" id="abWeak" aria-label="أعيدها">↻</button>
 </div>
 <button class="pmini" id="pmini" aria-label="إظهار المشغّل"><b>♪</b></button>
 

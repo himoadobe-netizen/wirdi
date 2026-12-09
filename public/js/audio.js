@@ -302,7 +302,7 @@ export class Player {
     this.hooks.onMini(v);
   }
   setLoop(v) { this.loop = v; this.$('[data-p=loop]').classList.toggle('on', v); this.hooks.onLoop?.(v); }
-  setSpeed(v) { this.a.playbackRate = v; this.$('[data-p=speed]').textContent = v + 'x'; }
+  setSpeed(v) { this.a.playbackRate = v; const e = this.$('[data-p=speed] span') || this.$('[data-p=speed]'); e.textContent = v + 'x'; }
   /** تبديل القارئ أثناء الاستعمال: يُحفظ الاختيار ويُعاد تحميل المقطع الحالي بصوت القارئ الجديد وتوقيته */
   useReader(id) {
     if (!READERS.some((r) => r.id === id && r.id !== 'local')) return;
@@ -339,6 +339,8 @@ export class Player {
   renderPlay() {
     const p = !this.a.paused;
     this.$('[data-p=play]').innerHTML = p ? '❚❚' : '▶';
+    this.$('[data-p=play]').setAttribute('aria-label', p ? 'إيقاف' : 'تشغيل آيات المقطع');
+    this.root.classList.toggle('playing', p);
     this.mini.classList.toggle('playing', p);
     this.mini.querySelector('b').textContent = p ? '❚❚' : '♪';
     this.hooks.onPlay?.(p);

@@ -122,7 +122,40 @@ function paperHTML(item, opts = {}) {
   const v = view(item);
   const p = M.pos(v.lines[0]);
   return `<div class="paper wqaf ${night ? 'night' : ''} ${opts.tasmee ? 'tasmee' : ''}" id="${opts.id || ''}" data-req="${item.s}:${item.a0}-${item.a1}">
-    <span class="loc">ص ${p.p}</span><div class="wqaf-body"><div class="wqaf-load">جاري تحميل الآيات…</div></div></div>`;
+    <span class="loc">ص ${p.p}</span>${FZC}<div class="wqaf-body"><div class="wqaf-load">جاري تحميل الآيات…</div></div></div>`;
+}
+
+/* ---- v23: حجم خط المصحف (أ− / أ+) — يُحفظ في الإعدادات ويطبَّق على الورد والتركيز والقارئ ---- */
+const FZ = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+const FZC = '<span class="fzc" role="group" aria-label="حجم الخط"><button data-fz="-1" aria-label="تصغير الخط">أ−</button><button data-fz="1" aria-label="تكبير الخط">أ+</button></span>';
+function applyFz() {
+  const i = Math.max(0, Math.min(FZ.length - 1, st.settings.fz ?? 1));
+  document.documentElement.style.setProperty('--fzs', FZ[i]);
+  return i;
+}
+function stepFz(d) {
+  const i = Math.max(0, Math.min(FZ.length - 1, (st.settings.fz ?? 1) + d));
+  if (i === (st.settings.fz ?? 1)) return toast(d > 0 ? 'هذا أكبر حجم' : 'هذا أصغر حجم');
+  st.settings.fz = i; persist(); applyFz();
+  toast(`حجم الخط: ${i + 1} من ${FZ.length}`);
+}
+
+/** v23: رأس صفحة مصحف الأوقاف (كما في المطبوع): أسماء السور يميناً · رقم الصفحة وسطاً · الجزء بالكلمات يساراً */
+const JUZW = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
+  'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
+  'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
+function framePages(body) {
+  body.querySelectorAll('.mushaf-page').forEach((pg) => {
+    if (pg.querySelector('.mp-head')) return;
+    const ays = [...pg.querySelectorAll('.ayah[data-sura]')];
+    if (!ays.length) return;
+    const names = [...new Set(ays.map((x) => M.surah(+x.dataset.sura)?.name).filter(Boolean))];
+    const t = +ays[0].dataset.thumn || 0, j = t ? Math.min(30, Math.ceil(t / 16)) : 0;
+    const head = document.createElement('div');
+    head.className = 'mp-head';
+    head.innerHTML = `<span class="mh-s">${names.length > 1 ? 'سُورَةُ ' + names.join(' وَ') : 'سُورَةُ ' + names[0]}</span><span class="mh-p">${pg.dataset.page || ''}</span><span class="mh-j">${j ? 'الجُزْءُ ' + JUZW[j - 1] : ''}</span>`;
+    pg.prepend(head);
+  });
 }
 
 async function fillPaper(el, item, isFocus = false) {
@@ -135,6 +168,7 @@ async function fillPaper(el, item, isFocus = false) {
     if (body) {
       body.innerHTML = r.html;
       body.querySelectorAll('.ayah').forEach((ay) => ay.classList.add('in-wird'));
+      framePages(body);
     }
     if (isFocus) {
       const pgs = [...el.querySelectorAll('.mushaf-page')];
@@ -360,7 +394,19 @@ function renderTiles(D, done) {
   $('#qFocus').onclick = () => { closeDrawer(); openFocus(); };
 }
 
+/** الشريط السفلي (جوال): يعكس أزرار البطاقة الجانبية، ويختفي حين لا توجد مهمة قابلة للتقييم */
+function actbar(o) {
+  const b = $('#actbar'); if (!b) return;
+  b.classList.toggle('hidden', !o);
+  document.body.classList.toggle('ab-on', !!o);
+  if (!o) return;
+  $('#abGood').textContent = o.good;
+  abPlayDraw();
+}
+function abPlayDraw() { const on = !!(player && player.a && !player.a.paused); $('#abPlay').textContent = on ? '❚❚' : '▶'; $('#abPlay').classList.toggle('on', on); }
+
 function renderWird() {
+  actbar(null);
   const card = $('#wirdCard');
   const date = viewDate(), D = dayItems(date), { lg, w, near, tr, far, parts, items, rated, locked } = D;
   $('#wirdTitle').textContent = ahead ? 'ورد الغد (مبكراً)' : 'ورد اليوم';
@@ -460,6 +506,8 @@ function renderWird() {
   const chip = isLocked ? '<span class="chip">🔒 مقفل</span>' : r === 'good' ? '<span class="chip good">✓ متقن</span>' : r === 'weak' ? '<span class="chip weak">↻ يحتاج تثبيت</span>' : '<span class="chip">لم يُقيَّم</span>';
 
   const others = TABS.filter((k) => k !== curTab && items[k]).length;
+  const todoLeft = TABS.filter((k) => items[k] && !rated[k]);
+  const nextK = TABS.slice(TABS.indexOf(curTab) + 1).find((k) => todoLeft.includes(k)) || todoLeft.find((k) => k !== curTab);
   const lockHTML = `<div class="lockbox"><div class="big">🔒</div><b>سمّع ورد الأمس أولاً</b><p>ثبّت ${near ? near.map((x) => short(x.item)).join('، ') : ''} غيباً، ثم قيّمه ليُفتح حفظ اليوم.</p>
         <div class="tools"><button class="btn on" id="goNear">◉ إلى تسميع الأمس</button><button class="btn" id="skipLock">فتح الآن</button></div></div>`;
   card.innerHTML = `<div class="wmain">
@@ -481,12 +529,14 @@ function renderWird() {
       ${(curTab === 'new' || part?.role === 'new') && item ? extraHTML(item) : ''}`}
       ${item && !isLocked ? `<div class="rate-label">${curTab === 'near' ? 'هل أتقنت تسميع ما سبق؟' : P.length > 1 ? 'قيّم ورد هذا المسار كاملاً:' : 'قيّم هذا المقطع:'}</div>
       <div class="tools rate">
-        <button class="btn good ${r === 'good' ? 'on' : ''}" data-rate="good">✓ متقن${curTab === 'near' ? ' — إلى الجديد' : ''}</button>
-        <button class="btn weak ${r === 'weak' ? 'on' : ''}" data-rate="weak">↻ يحتاج تثبيت</button>
+        <button class="btn good ${r === 'good' ? 'on' : ''}" data-rate="good">✓ متقن${todoLeft.filter((k) => k !== curTab).length ? ' ← التالي' : ' — أتمّ اليوم'}</button>
+        <button class="btn weak ${r === 'weak' ? 'on' : ''}" data-rate="weak">↻ أعيدها</button>
       </div>` : ''}
-      <button class="cta" id="complete" ${TABS.some((k) => items[k]) ? '' : 'disabled'}>إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button>
+      ${!todoLeft.length ? `<button class="cta" id="complete">إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button>`
+        : nextK ? `<button class="skip" id="skipNext">تخطٍّ إلى: ${KIND[nextK].t} ←</button>` : ''}
     </aside>`;
   $('#kindBtn').onclick = openDrawer;
+  actbar(item && !isLocked ? { good: `✓ متقن${todoLeft.filter((k) => k !== curTab).length ? ' ← التالي' : ' — أتمّ اليوم'}` } : null);
   $$('[data-gt]', card).forEach((b) => (b.onclick = () => { const k = b.dataset.gt; if (k === curTab) return; curTab = k; tasmee = k === 'near' && !rated.near; renderWird(); }));
 
   // ---- الأحداث
@@ -500,7 +550,8 @@ function renderWird() {
   $$('[data-x]', card).forEach((b) => (b.onclick = () => addExtra(curTab, item, b.dataset.x, date)));
   $('#paper')?.addEventListener('click', (e) => { const ay = e.target.closest('.ayah'); if (ay && tasmee) ay.classList.toggle('peek'); });
   $$('[data-rate]', card).forEach((b) => (b.onclick = () => rateItem(curTab, item, b.dataset.rate, date)));
-  $('#complete').onclick = () => complete(D, date);
+  $('#complete') && ($('#complete').onclick = () => complete(D, date));
+  $('#skipNext') && ($('#skipNext').onclick = () => { curTab = nextK; tasmee = nextK === 'near' && !rated.near; renderWird(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   placePlayer(isLocked ? null : item);
   if (!isLocked && item) fillPaper($('#paper'), item, false);
   paintHL();
@@ -569,12 +620,19 @@ function rateItem(kind, item, q, date) {
   st.ratings = st.ratings.filter((r) => !(r.date === date && r.kind === kind));
   for (const x of P.length ? P.map((y) => y.item) : [item]) st.ratings.push({ date, kind, q, key: segKey(x), s: x.s, a0: x.a0, a1: x.a1 });
   persist();
-  if (kind === 'near') {
-    curTab = 'new'; tasmee = false;
-    toast(q === 'good' ? 'أحسنت — انتقل الآن لحفظ اليوم ✦' : 'كرّره في وضع التركيز حتى يثبت، ثم انتقل للجديد');
-  } else if (kind === 'asc' || kind === 'desc') toast(q === 'good' ? 'يدخل الجديد في بلوك التأكيد، ويتقدّم المسار غداً' : 'سيُعاد الجديد غداً');
-  else if (kind === 'far') toast(q === 'good' ? 'تتقدّم المراجعة البعيدة غداً نحو آخر الجزء' : 'سيُعاد هذا المقطع البعيد غداً');
-  else toast(q === 'good' ? 'ممتاز' : 'ستتكرر مراجعته قريباً');
+  // v23: كل مسار مهمة مستقلة — «متقن» ينقلك للمهمة التالية، وآخر مهمة تُتمّ اليوم تلقائياً
+  const D2 = dayItems(date);
+  const todo = TABS.filter((k) => D2.items[k] && !D2.rated[k]);
+  if (q === 'good') {
+    if (!todo.length) { complete(D2, date); return; }
+    const nx = TABS.slice(TABS.indexOf(kind) + 1).find((k) => todo.includes(k)) || todo[0];
+    curTab = nx; tasmee = nx === 'near'; curPart[nx] = 0;
+    toast(`✓ ${KIND[kind].t} — التالي: ${KIND[nx].t}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    tasmee = false;
+    toast(kind === 'near' ? 'كرّره في وضع التركيز حتى يثبت، ثم اضغط «متقن»' : 'أعِده حتى يثبت، ثم اضغط «متقن» — أو انتقل للمهمة التالية');
+  }
   renderWird();
 }
 
@@ -1212,7 +1270,7 @@ function surahOnPage(p) {
 }
 function readerPageHTML(p) {
   const night = st.settings.paper === 'night';
-  return `<div class="paper wqaf ${night ? 'night' : ''}" id="rPaper" data-page="${p}"><span class="loc">ص ${p}</span><div class="wqaf-body"><div class="wqaf-load">جاري تحميل الصفحة…</div></div></div>`;
+  return `<div class="paper wqaf ${night ? 'night' : ''}" id="rPaper" data-page="${p}"><span class="loc">ص ${p}</span>${FZC}<div class="wqaf-body"><div class="wqaf-load">جاري تحميل الصفحة…</div></div></div>`;
 }
 async function fillReaderPage(p) {
   const el = $('#rPaper');
@@ -1221,7 +1279,7 @@ async function fillReaderPage(p) {
     const r = await Wqaf.getPage(p);
     if (!el.isConnected || +el.dataset.page !== p) return;
     const body = el.querySelector('.wqaf-body');
-    if (body) body.innerHTML = r.html;
+    if (body) { body.innerHTML = `<div class="mushaf-page" data-page="${p}">${r.html}</div>`; framePages(body); }
     paintHL();
   } catch (e) {
     if (!el.isConnected || +el.dataset.page !== p) return;
@@ -1407,7 +1465,7 @@ async function boot() {
     lengths: (s) => M.ayahLengths(s),
     ayatCount: (s) => M.surah(s).ayat,
     onAyah,
-    onPlay: () => { if (F.open) fPlayDraw(); if (R.on) renderRoad(); if (RD.open) rPlayDraw(); },
+    onPlay: () => { abPlayDraw(); if (F.open) fPlayDraw(); if (R.on) renderRoad(); if (RD.open) rPlayDraw(); },
     onLoop: () => F.open && fPlayDraw(),
     toast,
   });
@@ -1422,6 +1480,11 @@ async function boot() {
   $$('#modules [data-mod]').forEach((b) => (b.onclick = () => switchTab(b.dataset.mod)));
   $('#hStats').onclick = () => switchTab('stats');
   $('#menuBtn').onclick = openDrawer;
+  $('#abPlay').onclick = () => player.toggle();
+  $('#abGood').onclick = () => $('#wirdCard [data-rate=good]')?.click();
+  $('#abWeak').onclick = () => $('#wirdCard [data-rate=weak]')?.click();
+  applyFz();
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-fz]'); if (b) { e.stopPropagation(); stepFz(+b.dataset.fz); } }, true);
   $('#drClose').onclick = closeDrawer;
   $('#drawer').onclick = (e) => { if (e.target.id === 'drawer') closeDrawer(); };
   $$('#drawer [data-go]').forEach((b) => (b.onclick = () => {

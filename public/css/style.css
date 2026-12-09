@@ -780,3 +780,102 @@ body.dr-on{overflow:hidden}
 .wside .wsteps:empty{display:none}
 .wmain>.paper,.wmain>.player,.wmain>.lockbox{width:100%}
 .wside>*{width:100%;margin-inline:0!important}
+
+/* ======================= v23: إطار مصحف الأوقاف + حجم الخط + المهام المتتابعة ======================= */
+:root{--fzs:1;--mf:#a9823a;--mf-soft:rgba(169,130,58,.10);--pg:#fbf6ea}
+[data-theme=dark]{--mf:#9b8456;--mf-soft:rgba(155,132,86,.12)}
+.paper.wqaf{font-size:calc(clamp(16px,5.1cqw,30px) * var(--fzs));padding:12px 10px 22px;background:var(--pg)}
+.paper.wqaf.night{background:#15181d}
+.focus .paper.wqaf{font-size:calc(clamp(16px,5cqw,28px) * var(--fzs));padding:12px 10px 22px}
+.paper.wqaf>.loc{display:none}
+.focus .paper.wqaf>.loc{display:block;top:auto;bottom:6px;left:50%;transform:translateX(-50%)}
+.paper.wqaf .mushaf-page{position:relative;border:2px solid var(--mf);border-radius:6px;padding:10px 10px 24px;
+  box-shadow:inset 0 0 0 3px var(--pg),inset 0 0 0 4px var(--mf);line-height:2.05;text-align:justify}
+.paper.wqaf.night .mushaf-page{box-shadow:inset 0 0 0 3px #15181d,inset 0 0 0 4px var(--mf)}
+.paper.wqaf .mushaf-page + .mushaf-page{margin-top:18px;padding-top:10px;border-top:2px solid var(--mf)}
+.paper.wqaf .mp-head{display:flex;justify-content:space-between;gap:8px;margin:2px 2px 8px;padding:3px 10px;border-radius:999px;
+  background:var(--mf-soft);color:var(--mf);font:700 11px/1.6 Cairo,system-ui,sans-serif;text-align:start}
+.paper.wqaf .page-no{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);min-width:42px;padding:1px 10px;
+  border:1.5px solid var(--mf);border-radius:999px;background:var(--pg);color:var(--mf);font:800 11px/1.5 Cairo,system-ui,sans-serif;text-align:center;z-index:2}
+.paper.wqaf.night .page-no{background:#15181d}
+.paper.wqaf .mushaf-page{margin-bottom:12px}
+.fzc{position:absolute;top:auto;bottom:4px;left:8px;z-index:5;display:flex;gap:2px;padding:2px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--stroke);box-shadow:var(--shadow-sm)}
+.fzc button{min-width:34px;height:28px;border-radius:999px;font:800 12.5px Cairo,system-ui,sans-serif;color:var(--text)}
+.fzc button:active{background:var(--surface-2)}
+.paper.wqaf{padding-bottom:40px}
+.focus .fzc{bottom:6px;top:auto}
+.skip{display:block;width:100%;margin-top:10px;padding:9px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--muted);
+  background:transparent;border:1px dashed var(--stroke-hi)}
+.skip:active{transform:scale(.98)}
+@media (pointer:coarse){.fzc button{min-width:40px;height:34px;font-size:14px}}
+.paper.wqaf .mushaf-page>.page-no{display:block!important}
+
+/* v23: مشغّل الصوت — بطاقة واضحة بزر تشغيل كبير */
+.player{border-radius:20px!important;padding:12px 14px 10px;background:var(--surface);border:1px solid var(--stroke);box-shadow:var(--shadow-sm)}
+.player .ptop{display:flex;align-items:center;gap:8px}
+.player .ttl{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+.player .ttl b{font-size:14px}
+.player .ttl small{font-size:11.5px}
+.player .ptime{font-size:11px;font-weight:700;color:var(--muted);direction:ltr;white-space:nowrap}
+.pbtn.ghost{background:transparent;box-shadow:none;color:var(--muted);width:30px;height:30px}
+.player .pbar{height:5px;margin:10px 0 4px}
+.player .pbar input{inset:-12px 0}
+.pctl{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 4px}
+.pctl .pbtn{box-shadow:none}
+.pctl .play{width:60px;height:60px;font-size:21px;background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 18px var(--accent-soft)}
+.player.playing .pctl .play{background:var(--ink);color:var(--ink-text)}
+.pctl .mid{width:42px;height:42px;font-size:15px;background:var(--surface-2)}
+.pctl .side{width:52px;height:46px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:transparent;font-size:15px}
+.pctl .side small{font-size:9.5px;font-weight:700;color:var(--muted)}
+.pctl .side.on{background:var(--teal-soft);color:var(--teal)}
+.pctl .side.on small{color:var(--teal)}
+.pctl .side.txt span{font-size:13px;font-weight:800}
+.pctl .pbtn:active{transform:scale(.93)}
+.prd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding-top:8px;border-top:1px solid var(--stroke)}
+.rchip{display:flex;align-items:center;gap:4px;min-width:0;padding:3px 4px 3px 10px;border-radius:999px;background:var(--surface-2);font-size:13px}
+.rchip select{border:0!important;background:transparent!important;font:700 12.5px Cairo,system-ui,sans-serif;color:var(--text);max-width:210px!important;padding:5px 2px!important}
+.pmore-btn{font-size:11.5px;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:999px}
+.player.open .pmore-btn{color:var(--accent-2);background:var(--accent-soft)}
+.player .pmore{margin:8px 0 2px}
+.player.loading .pctl .play{animation:pulse 1.2s infinite}
+
+/* v23b: صفحة مثل مصحف الأوقاف المطبوع — بيضاء نظيفة بلا إطار مزدوج، ورأس الصفحة بخط نسخي */
+:root{--pg:#ffffff}
+.paper.wqaf{background:var(--pg);box-shadow:var(--shadow),inset 0 0 0 1px rgba(0,0,0,.04)}
+.paper.wqaf .mushaf-page{border:0!important;box-shadow:none!important;border-radius:0;padding:4px 6px 6px;margin-bottom:0}
+.paper.wqaf .mushaf-page + .mushaf-page{margin-top:22px;padding-top:16px;border-top:1px solid var(--stroke)!important}
+.paper.wqaf .mushaf-page>.page-no{display:none!important}
+.paper.wqaf .mp-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:8px;margin:0 0 10px;padding:0;border-radius:0;background:none;
+  color:var(--text);font:700 clamp(12px,3.6cqw,17px)/1.5 Amiri,"Traditional Arabic",serif}
+.paper.wqaf .mp-head .mh-s{text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paper.wqaf .mp-head .mh-p{font-family:Amiri,serif;font-weight:700;font-size:1.05em;text-align:center}
+.paper.wqaf .mp-head .mh-j{text-align:end;white-space:nowrap}
+.paper.wqaf.night .mp-head{color:#ece9e4}
+/* شريط اسم السورة ذهبي كما في المطبوع */
+.paper.wqaf .sura-frame{background:linear-gradient(180deg,#f1e4bf,#e3cf98);border-radius:2px;box-shadow:0 0 0 1px #b89a52}
+.paper.wqaf .sura-frame .frame-thick,.paper.wqaf .sura-frame .line-main,.paper.wqaf .sura-frame .line-detail{stroke:#6f5520!important}
+.paper.wqaf .sura-frame text{fill:#3d2c0c}
+.paper.wqaf.night .sura-frame{background:linear-gradient(180deg,#3a3220,#2d2718);box-shadow:0 0 0 1px #7d6a3e}
+.paper.wqaf .besm{font-size:min(1em,7.2cqw);white-space:nowrap}
+.pmore-btn{white-space:nowrap}
+
+/* v23: تجربة تطبيق على الآيفون */
+html,body{overscroll-behavior-y:none}
+button,a,select,label{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (pointer:coarse){input,textarea{font-size:16px!important}}   /* لا تكبير تلقائي في Safari */
+button:not(:disabled):active{filter:brightness(.97)}
+.actbar{position:fixed;z-index:46;left:10px;right:10px;bottom:calc(var(--sab) + 10px);display:flex;gap:8px;align-items:center;
+  padding:8px;border-radius:22px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--stroke);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.16);animation:fade .25s ease}
+.actbar button{height:50px;border-radius:16px;font-weight:800;font-size:15px}
+.ab-play{width:50px;flex:none;background:var(--accent);color:var(--accent-ink);font-size:18px}
+.ab-play.on{background:var(--ink);color:var(--ink-text)}
+.ab-good{flex:1;background:var(--good);color:#fff}
+.ab-weak{width:54px;flex:none;background:var(--warn-soft);color:var(--warn);font-size:19px}
+.actbar button:active{transform:scale(.96)}
+body.ab-on .app{padding-bottom:calc(var(--sab) + 96px)}
+body.ab-on .pmini{bottom:calc(var(--sab) + 86px)}
+body:not([data-tab=wird]) .actbar,body.focus-open .actbar,body.dr-on .actbar{display:none}
+@media (min-width:1000px){.actbar{display:none!important}body.ab-on .app{padding-bottom:60px}}
+@media (display-mode:standalone){.shell-top{padding-top:calc(var(--sat) + 4px)}}
