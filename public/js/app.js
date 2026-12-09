@@ -198,6 +198,20 @@ function renderHeader() {
   $('#dateLine').innerHTML = `<span>${fmtG.format(now).replace('،', '')}</span>${hj ? `<span class="hj"> · ${hj}</span>` : ''}`;
   $('#streakN').textContent = streak();
   $('#demoBanner').classList.toggle('hidden', !st.demo);
+  $('#demoTag').classList.toggle('hidden', !st.demo);
+  $('#todayMin').textContent = Math.round((st.time[T()] || 0) / 60);
+}
+
+/* ---- القائمة الجانبية (v21): الأقسام + مسارات اليوم + الأدوات ---- */
+function openDrawer() {
+  const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  $('#menuBtn').setAttribute('aria-expanded', 'true'); document.body.classList.add('dr-on');
+  setTimeout(() => $('#drClose').focus(), 50);
+}
+function closeDrawer() {
+  const d = $('#drawer'); if (!d.classList.contains('open')) return;
+  d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+  $('#menuBtn').setAttribute('aria-expanded', 'false'); document.body.classList.remove('dr-on');
 }
 
 function renderWeek() {
@@ -216,7 +230,7 @@ function renderWeek() {
     html += `<i class="${cls}" title="${DAYS[i]}${isDone ? ' · منجز' : d === t ? ' · اليوم' : ''}"></i>`;
   }
   $('#week').innerHTML = html;
-  $('#weekMeta').textContent = `${done}/7 هذا الأسبوع`;
+  $('#weekMeta').textContent = `${done}/7`;
 }
 
 
@@ -341,9 +355,9 @@ function renderTiles(D, done) {
   $$('#qtiles [data-t]').forEach((b) => (b.onclick = () => {
     const k = b.dataset.t;
     if (!items[k] && k !== 'far') return;
-    curTab = k; tasmee = k === 'near' && !rated.near; renderWird();
+    curTab = k; tasmee = k === 'near' && !rated.near; closeDrawer(); renderWird();
   }));
-  $('#qFocus').onclick = openFocus;
+  $('#qFocus').onclick = () => { closeDrawer(); openFocus(); };
 }
 
 function renderWird() {
@@ -355,9 +369,9 @@ function renderWird() {
     current = null;
     $('#wirdMeta').textContent = '';
     $('#qtiles').innerHTML = '';
-    card.innerHTML = `<div class="done-box"><div class="big">📖</div><h3>ابدأ رحلة الحفظ</h3>
+    card.innerHTML = `<div class="card surface wsolo"><div class="done-box"><div class="big">📖</div><h3>ابدأ رحلة الحفظ</h3>
       <p>حدّد السورة والآية التي تبدأ منها، وكم سطراً تحفظ يومياً.</p></div>
-      <button class="cta" id="goWiz">معالج الإعداد</button>`;
+      <button class="cta" id="goWiz">معالج الإعداد</button></div>`;
     $('#goWiz').onclick = openWizard;
     player.load(null);
     return;
@@ -369,12 +383,12 @@ function renderWird() {
     current = seg || null;
     $('#wirdMeta').textContent = 'منجز ✓';
     renderTiles(D, true);
-    card.innerHTML = `<div class="done-box"><div class="big">🌿</div>
+    card.innerHTML = `<div class="card surface wsolo"><div class="done-box"><div class="big">🌿</div>
         <h3>${ahead ? 'أتممت ورد الغد مبكراً' : 'تمّ ورد اليوم — بارك الله فيك'}</h3>
         <p>${seg ? 'حفظت: <b>' + M.label(seg) + '</b>' : 'يوم مراجعة'}<br>${st.cursor == null ? 'ختمت المصحف 🎉' : 'التالي: ' + M.describePos(st.cursor)}</p></div>
       <div id="pslot"></div>
       ${!ahead && !tmDone && st.cursor != null ? '<button class="cta ghost" id="goAhead">🔓 متابعة مبكرة لورد الغد</button>' : ''}
-      ${ahead ? '<button class="cta ghost" id="goBack">العودة لليوم</button>' : ''}`;
+      ${ahead ? '<button class="cta ghost" id="goBack">العودة لليوم</button>' : ''}</div>`;
     placePlayer(seg);
     $('#goAhead') && ($('#goAhead').onclick = () => { ahead = true; curTab = null; unlockNew = false; renderAll(); });
     $('#goBack') && ($('#goBack').onclick = () => { ahead = false; curTab = null; renderAll(); });
@@ -391,18 +405,19 @@ function renderWird() {
   current = item;
   const n = TABS.filter((k) => items[k]).length, ok = TABS.filter((k) => items[k] && rated[k]).length;
   $('#wirdMeta').textContent = `${ok} / ${n} مقيَّم`;
+  $('#drMeta').textContent = `${ok} / ${n}`;
   renderTiles(D, false);
 
   // ---- المراجعة البعيدة قبل تفعيلها: حالة هادئة
   if (curTab === 'far' && !item) {
     const pc = Math.min(100, Math.round((far.have / far.need) * 100));
-    card.innerHTML = `<div class="wc-head"><div><span class="wc-kind k-far"><i></i>${KIND.far.t}</span>
+    card.innerHTML = `<div class="card surface wsolo"><div class="wc-head"><div><span class="wc-kind k-far"><i></i>${KIND.far.t}</span>
         <h2>بانتظار قدرٍ كافٍ من الجزء</h2><small>الجزء ${far.juz} من حفظك · ${far.have} / ${far.need} سطراً</small></div><span class="chip">هادئ</span></div>
       <div class="far-idle"><div class="big">◈</div>
         <p>يُفعّل تلقائياً عند إتمام قدر كافٍ من الجزء لربط بدايته بنهايته.</p>
         <div class="meter"><i style="width:${pc}%"></i></div>
         <small>الجزء هنا = 20 صفحة (300 سطر) من محفوظك بالترتيب، ويُفعّل المسار عند ثلاثة أرباعه، ثم يأخذ كل يوم مقاطع متدرجة من بداية الجزء نحو آخره.</small></div>
-      <button class="cta" id="complete" ${TABS.some((k) => items[k]) ? '' : 'disabled'}>إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button>`;
+      <button class="cta" id="complete" ${TABS.some((k) => items[k]) ? '' : 'disabled'}>إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button></div>`;
     $('#complete').onclick = () => complete(D, date);
     placePlayer(null);
     return;
@@ -442,27 +457,33 @@ function renderWird() {
   const r = rated[curTab];
   const chip = isLocked ? '<span class="chip">🔒 مقفل</span>' : r === 'good' ? '<span class="chip good">✓ متقن</span>' : r === 'weak' ? '<span class="chip weak">↻ يحتاج تثبيت</span>' : '<span class="chip">لم يُقيَّم</span>';
 
-  card.innerHTML = `<div class="wc-head"><div>
-      <span class="wc-kind k-${curTab}"><i></i>${KIND[curTab].t}</span>
-      <h2>${item ? M.label(item) : '—'}</h2><small>${sub}</small></div>${item ? chip : ''}</div>
-    <div class="badges">${badges}</div>
-    ${P.length > 1 && !isLocked ? `<div class="parts" role="tablist">${P.map((x, i) => `<button class="pt pt-${x.role} ${i === pi ? 'on' : ''}" data-pi="${i}"><b>${i + 1}. ${ROLE[x.role]}</b><small>${short(x.item)}</small></button>`).join('')}</div>` : ''}
-    ${isLocked ? `<div class="lockbox"><div class="big">🔒</div><b>سمّع ورد الأمس أولاً</b><p>ثبّت ${near.map((x) => short(x.item)).join('، ')} غيباً، ثم قيّمه ليُفتح حفظ اليوم.</p>
-        <div class="tools"><button class="btn on" id="goNear">◉ إلى تسميع الأمس</button><button class="btn" id="skipLock">فتح الآن</button></div></div>`
-      : `${paperHTML(item, { tasmee, id: 'paper' })}
-    ${tasmee ? '<div class="tasmee-hint">النص مخفي للتسميع — المس أي آية لكشفها</div>' : ''}
-    <div id="pslot"></div>
-    <div class="tools">
-      <button class="btn ${tasmee ? 'on' : ''}" id="tTasmee">${tasmee ? '🙈 إظهار النص' : '👁 إخفاء للتسميع'}</button>
-      <button class="btn ink" id="tFocus">◎ وضع التركيز</button>
+  const others = TABS.filter((k) => k !== curTab && items[k]).length;
+  const lockHTML = `<div class="lockbox"><div class="big">🔒</div><b>سمّع ورد الأمس أولاً</b><p>ثبّت ${near ? near.map((x) => short(x.item)).join('، ') : ''} غيباً، ثم قيّمه ليُفتح حفظ اليوم.</p>
+        <div class="tools"><button class="btn on" id="goNear">◉ إلى تسميع الأمس</button><button class="btn" id="skipLock">فتح الآن</button></div></div>`;
+  card.innerHTML = `<div class="wmain">
+      ${isLocked ? lockHTML : `${paperHTML(item, { tasmee, id: 'paper' })}
+      ${tasmee ? '<div class="tasmee-hint">النص مخفي للتسميع — المس أي آية لكشفها</div>' : ''}
+      <div id="pslot"></div>`}
     </div>
-    ${(curTab === 'new' || part?.role === 'new') && item ? extraHTML(item) : ''}`}
-    ${item && !isLocked ? `<div class="rate-label">${curTab === 'near' ? 'هل أتقنت تسميع ما سبق؟' : P.length > 1 ? 'قيّم ورد هذا المسار كاملاً:' : 'قيّم هذا المقطع:'}</div>
-    <div class="tools rate">
-      <button class="btn good ${r === 'good' ? 'on' : ''}" data-rate="good">✓ متقن${curTab === 'near' ? ' — إلى الجديد' : ''}</button>
-      <button class="btn weak ${r === 'weak' ? 'on' : ''}" data-rate="weak">↻ يحتاج تثبيت</button>
-    </div>` : ''}
-    <button class="cta" id="complete" ${TABS.some((k) => items[k]) ? '' : 'disabled'}>إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button>`;
+    <aside class="wside surface">
+      <div class="wc-head"><div>
+        <button class="wc-kind k-${curTab}" id="kindBtn" title="تغيير المسار"><i></i>${KIND[curTab].t}${others ? ` <span class="kmore">+${others} ▾</span>` : ''}</button>
+        <h2>${item ? M.label(item) : '—'}</h2><small>${sub}</small></div>${item ? chip : ''}</div>
+      ${badges ? `<div class="badges">${badges}</div>` : ''}
+      ${P.length > 1 && !isLocked ? `<div class="parts" role="tablist">${P.map((x, i) => `<button class="pt pt-${x.role} ${i === pi ? 'on' : ''}" data-pi="${i}"><b>${i + 1}. ${ROLE[x.role]}</b><small>${short(x.item)}</small></button>`).join('')}</div>` : ''}
+      ${isLocked ? '' : `<div class="tools">
+        <button class="btn ${tasmee ? 'on' : ''}" id="tTasmee">${tasmee ? '🙈 إظهار النص' : '👁 إخفاء للتسميع'}</button>
+        <button class="btn ink" id="tFocus">◎ التركيز</button>
+      </div>
+      ${(curTab === 'new' || part?.role === 'new') && item ? extraHTML(item) : ''}`}
+      ${item && !isLocked ? `<div class="rate-label">${curTab === 'near' ? 'هل أتقنت تسميع ما سبق؟' : P.length > 1 ? 'قيّم ورد هذا المسار كاملاً:' : 'قيّم هذا المقطع:'}</div>
+      <div class="tools rate">
+        <button class="btn good ${r === 'good' ? 'on' : ''}" data-rate="good">✓ متقن${curTab === 'near' ? ' — إلى الجديد' : ''}</button>
+        <button class="btn weak ${r === 'weak' ? 'on' : ''}" data-rate="weak">↻ يحتاج تثبيت</button>
+      </div>` : ''}
+      <button class="cta" id="complete" ${TABS.some((k) => items[k]) ? '' : 'disabled'}>إتمام ورد ${ahead ? 'الغد' : 'اليوم'} ✓</button>
+    </aside>`;
+  $('#kindBtn').onclick = openDrawer;
 
   // ---- الأحداث
   const go = (k) => { if (!items[k]) return; curTab = k; tasmee = k === 'near' && !rated.near; renderWird(); };
@@ -1040,6 +1061,7 @@ function renderStats() {
 /* ======================= التنقل ======================= */
 function switchTab(tab) {
   if (tab === 'wird') lastTab = 'wird';
+  closeDrawer();
   document.body.dataset.tab = tab;
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'v-' + tab));
   $$('#modules [data-mod]').forEach((b) => b.classList.toggle('on', b.dataset.mod === tab));
@@ -1392,9 +1414,18 @@ async function boot() {
   // الوضع المحفوظ (أو تفضيل النظام) يُطبَّق قبل أول رسم؛ ورق المصحف يتبعه
   if (st.settings.paper !== (theme() === 'dark' ? 'night' : 'beige') && localStorage.getItem('wirdi.theme')) setTheme(theme(), true);
   $('#themeBtn').onclick = () => setTheme(theme() === 'dark' ? 'light' : 'dark');
-  $$('#modules [data-soon]').forEach((b) => (b.onclick = () => openSoon(b.dataset.soon)));
+  $$('#modules [data-soon]').forEach((b) => (b.onclick = () => { closeDrawer(); openSoon(b.dataset.soon); }));
   $$('#modules [data-mod]').forEach((b) => (b.onclick = () => switchTab(b.dataset.mod)));
   $('#hStats').onclick = () => switchTab('stats');
+  $('#menuBtn').onclick = openDrawer;
+  $('#drClose').onclick = closeDrawer;
+  $('#drawer').onclick = (e) => { if (e.target.id === 'drawer') closeDrawer(); };
+  $$('#drawer [data-go]').forEach((b) => (b.onclick = () => {
+    const g = b.dataset.go;
+    if (g === 'theme') { setTheme(theme() === 'dark' ? 'light' : 'dark'); return; }
+    switchTab(g);
+  }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
   $('#soonOk').onclick = closeSoon;
   $('#soon').onclick = (e) => { if (e.target.id === 'soon') closeSoon(); };
   $$('[data-open=plan]').forEach((b) => (b.onclick = () => switchTab('plan')));

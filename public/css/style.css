@@ -631,3 +631,77 @@ body[data-tab=stats] .shell-top,body[data-tab=plan] .shell-top{display:none}
 .pt.on{background:var(--surface);border-color:var(--accent);box-shadow:var(--shadow-sm)}
 .pt-thin b{color:var(--teal)}.pt-full b{color:var(--violet)}.pt-confirm b{color:var(--blue)}.pt-new b{color:var(--accent)}
 @media (max-width:419px){.hdate .hj{display:none}}
+
+/* ======================= v21: هيدر بسيط + قائمة جانبية + المصحف أولاً ======================= */
+.sec-title.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.shell-top{position:sticky;top:0;z-index:40;margin:calc(-1 * (var(--sat) + 14px)) -16px 12px;
+  padding:calc(var(--sat) + 8px) 12px 8px;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--stroke)}
+.topbar.hdr{margin:0;gap:8px}
+.hbrand{flex:1;gap:9px;min-width:0}
+.hbrand .bt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.hbrand .bt b{font-size:16px;font-weight:800;display:flex;align-items:center;gap:6px}
+.hbrand .hdate{font-size:11px}
+.demo-tag{font-style:normal;font-size:9.5px;font-weight:800;color:var(--blue);background:var(--blue-soft);padding:1px 7px;border-radius:999px}
+.menu-btn{flex:none}
+.hstats{gap:10px;padding:0 11px;height:34px;border-radius:999px;font-size:12px}
+.hstats .hs{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.hstats .hs b{font-weight:800}
+.hstats .hs small{font-size:10px;color:var(--muted);font-weight:700}
+.hstats .hs-wk .wdots{gap:3px}
+.hstats .hs-wk .wdots i{width:6px;height:6px}
+.hstats .hs-wk .wdots i.today{width:12px}
+.hstats .hs-wk b{font-size:11px;color:var(--muted);margin-inline-start:2px}
+.hstats .hs + .hs{padding-inline-start:10px;border-inline-start:1px solid var(--stroke)}
+@media (max-width:520px){
+  .hstats .hs-wk .wdots{display:none}
+  .hbrand .hdate{display:none}
+}
+@media (max-width:380px){.hstats .hs-t{display:none}.top-act #themeBtn{display:none}}
+
+/* القائمة الجانبية: تنزلق من اليمين */
+.drawer{position:fixed;inset:0;z-index:80;background:rgba(10,8,5,.38);opacity:0;pointer-events:none;transition:opacity .22s}
+.drawer.open{opacity:1;pointer-events:auto}
+.dr-panel{position:absolute;top:0;bottom:0;right:0;width:min(330px,88vw);overflow-y:auto;
+  padding:calc(var(--sat) + 12px) 14px calc(var(--sab) + 20px);background:var(--bg);
+  box-shadow:-10px 0 40px rgba(0,0,0,.18);transform:translateX(102%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.drawer.open .dr-panel{transform:none}
+.dr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dr-head b{font-size:17px;font-weight:800}
+.dr-sec{margin-top:14px}
+.dr-sec h3{font-size:11.5px;font-weight:800;color:var(--muted);margin:0 4px 7px;display:flex;justify-content:space-between}
+.dr-sec h3 .meta{font-weight:700}
+.dr-mods{display:flex;flex-direction:column;gap:5px}
+.dr-mods .mod{height:44px;border-radius:14px;justify-content:flex-start;width:100%;font-size:14px}
+.dr-mods .mod em{margin-inline-start:auto}
+.dr-tracks{grid-template-columns:repeat(2,1fr)!important;margin:0}
+.drawer .demo-banner{margin-top:16px}
+body.dr-on{overflow:hidden}
+
+/* شاشة الورد: المصحف أكبر شيء، والتفاصيل بطاقة جانبية خفيفة */
+.wird{display:flex;flex-direction:column;gap:12px}
+.wmain{min-width:0}
+.wmain .paper{box-shadow:var(--shadow)}
+.wmain .player{margin-top:10px}
+.wside{padding:14px;border-radius:var(--r-lg)}
+.wside .wc-head h2{font-size:15.5px}
+.wside .wc-kind{cursor:pointer;border:0;font-family:inherit;background:none;padding:0}
+.wside .kmore{font-size:10.5px;color:var(--muted);font-weight:800}
+.wside .tools{margin-top:8px}
+.wside .cta{margin-top:10px;padding:12px}
+@media (max-width:767px){
+  .app{padding-inline:10px}
+  .shell-top{margin-inline:-10px}
+  .wmain .paper{padding:24px 4px 8px}
+}
+@media (min-width:1000px){
+  #v-wird{max-width:none!important}
+  .wird{display:grid;grid-template-columns:minmax(0,1fr) 330px;align-items:start;gap:18px}
+  .wird>.wsolo{grid-column:1 / -1;max-width:680px;margin-inline:auto;width:100%}
+  .wside{position:sticky;top:76px}
+  #wirdCard{padding:0!important}
+  #wirdCard .paper{max-width:none!important;padding:34px 22px 16px}
+  #wirdCard .tools,#wirdCard .extra,#wirdCard .player,#wirdCard .badges,#wirdCard .tasmee-hint{max-width:none!important}
+}
+@media (min-width:1100px){.shell-top{margin:-32px -36px 18px;padding:10px 36px}}
+@media (min-width:768px) and (max-width:1099px){.shell-top{margin:calc(-1 * (var(--sat) + 24px)) -24px 14px;padding-inline:24px}}
