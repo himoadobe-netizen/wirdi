@@ -1,0 +1,20 @@
+# ملفات المصدر الخام والملفات الضخمة المحلية
+*.xapk
+extracted_apk/
+public/mushaf_awqaf.pdf
+public/_local/
+public/lines/
+public/lines_dark/
+public/pages/
+public/*.bat
+public/review.html
+public/sync-test.html
+public/viewer.html
+public/preview.html
+public/preview_ui.html
+tools/asr/
+tools/logs/
+tools/__pycache__/
+supabase/.temp/
+.DS_Store
+Thumbs.db

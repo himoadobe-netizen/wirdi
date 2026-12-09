@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>وِرْدي — حفظ ومراجعة القرآن</title>
+<meta name="description" content="تطبيق شخصي لحفظ ومراجعة القرآن الكريم — مصحف الأوقاف الليبية، رواية قالون">
+<meta name="theme-color" content="#f6f2ec">
+<meta name="color-scheme" content="light dark">
+<script>
+  // الوضع النهاري/الليلي قبل أول رسم (يمنع الوميض) — الاختيار محفوظ في wirdi.theme
+  (function () {
+    var t = localStorage.getItem('wirdi.theme');
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0f1114' : '#f6f2ec';
+  })();
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="وِرْدي">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-tab="wird">
+<main class="app">
+
+  <!-- ============ الرأس + شريط الأقسام (مشترك بين «وردي» و«رفيق الطريق») ============ -->
+  <div class="shell-top" id="shellTop">
+    <header class="topbar">
+      <div class="brand hbar">
+        <span class="logo sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></span>
+        <span class="hdate" id="dateLine"></span>
+        <button class="hstats" id="hStats" aria-label="الإحصائيات" title="الإحصائيات"><span class="hs-i">📊</span><span class="hs-n">🔥 <b id="streakN">0</b></span></button>
+      </div>
+      <div class="top-act">
+        <button class="icon-btn" id="themeBtn" aria-label="الوضع النهاري/الليلي" title="الوضع النهاري/الليلي">
+          <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        </button>
+        <button class="icon-btn" data-open="plan" aria-label="الإعدادات والخطة" title="الإعدادات والخطة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- أقسام المنصة: وردي + أقسام قادمة -->
+    <nav class="modules" id="modules" aria-label="أقسام المنصة">
+      <button class="mod on" data-mod="wird"><span class="mi">📖</span>وردي</button>
+      <button class="mod" data-mod="road"><span class="mi">🚗</span>رفيق الطريق</button>
+      <button class="mod" data-soon="lessons"><span class="mi">🎓</span>الدروس<em>قريباً</em></button>
+      <button class="mod" data-soon="books"><span class="mi">📚</span>القراءة والكتب<em>قريباً</em></button>
+      <button class="mod" data-soon="follow"><span class="mi">📈</span>المتابعة<em>قريباً</em></button>
+    </nav>
+
+  </div>
+
+  <!-- ============ الشاشة الرئيسية: وردي (كل شيء في صفحة واحدة) ============ -->
+  <section class="view active" id="v-wird">
+    <div class="demo-banner hidden" id="demoBanner">🧪 <span>عرض تجريبي ببيانات توضيحية — ابدأ خطتك من ⚙️ ← «معالج الإعداد».</span></div>
+
+    <!-- مؤشر الأسبوع المدمج: نقاط صغيرة -->
+    <div class="weekdots" id="weekDots" title="أسبوعي"><div class="wdots" id="week"></div><span class="meta" id="weekMeta"></span></div>
+
+    <!-- أيقونات التنقل السريع: المسارات الأربعة + التركيز + الإحصائيات -->
+    <div class="qtiles" id="qtiles"></div>
+
+    <div class="sec-title"><h2 id="wirdTitle">ورد اليوم</h2><span class="meta" id="wirdMeta"></span></div>
+    <div class="card surface" id="wirdCard"></div>
+  </section>
+  </section>
+
+  <!-- ============ رفيق الطريق: قائمة تشغيل الورد (وضع السيارة) + المصحف الكامل ============ -->
+  <section class="view" id="v-road">
+    <div class="card surface road-card">
+      <div class="card-title"><h2>🚗 قائمة ورد اليوم</h2><span class="meta" id="roadMeta"></span></div>
+      <div class="road-list" id="roadList"></div>
+      <div class="field">
+        <label>تكرار كل مقطع</label>
+        <div class="seg" id="roadReps" style="margin:0">
+          <button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button>
+        </div>
+      </div>
+      <button class="road-big" id="roadPlay" aria-label="تشغيل ورد اليوم"><span class="rb-ico" id="roadIco">▶</span><span class="rb-t" id="roadBtnT">شغّل ورد اليوم</span></button>
+      <div class="road-now" id="roadNow"></div>
+      <div class="road-ctl">
+        <button class="road-sm" id="roadPrev" aria-label="المقطع السابق">‹ السابق</button>
+        <button class="road-sm" id="roadStop" aria-label="إيقاف القائمة">■ إيقاف</button>
+        <button class="road-sm" id="roadNext" aria-label="المقطع التالي">التالي ›</button>
+      </div>
+      <div class="note">يعمل والشاشة مقفلة، وأزرار السابق/التالي في السيارة أو السماعة تنقل بين المقاطع.</div>
+    </div>
+
+    <div class="card surface">
+      <div class="card-title"><h2>📖 المصحف الكامل</h2><span class="meta">114 سورة · 612 صفحة</span></div>
+      <div class="row2 idx-tools">
+        <input class="inp" id="idxQ" type="search" placeholder="ابحث عن سورة… (الكهف)" autocomplete="off">
+        <div class="pgo"><input class="inp" id="idxPage" type="number" min="1" max="612" placeholder="صفحة" inputmode="numeric"><button class="btn small ink" id="idxGo">اذهب</button></div>
+      </div>
+      <div class="sgrid" id="sGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ الإحصائيات: صفحة مستقلة ============ -->
+  <section class="view" id="v-stats">
+    <div class="topbar"><div><h1>إحصائياتي</h1><div class="sub">الاستمرار، الوقت، التكرار، والتقدّم</div></div>
+      <button class="btn small" data-back aria-label="رجوع">رجوع ‹</button></div>
+    <div class="tiles t4" id="statsTop"></div>
+    <div class="stats-grid" id="statsBody"></div>
+  </section>
+
+  <!-- ============ تبويب: خطتي ============ -->
+  <section class="view" id="v-plan">
+    <div class="topbar"><div><h1>الخطة والإعدادات</h1><div class="sub">نقطة البداية، الكميات، ومسارا المراجعة</div></div>
+      <button class="btn small" data-back aria-label="رجوع">رجوع ‹</button></div>
+    <div class="stack">
+
+      <div class="card surface">
+        <div class="card-title"><h2>📍 نقطة البداية</h2></div>
+        <div class="pos-now">موقعك الحالي: <b id="posNow"></b></div>
+        <div class="field">
+          <label>السورة</label>
+          <select class="inp" id="pSurah"></select>
+        </div>
+        <div class="field">
+          <label>الآية</label>
+          <select class="inp" id="pAyah"></select>
+        </div>
+        <div class="field">
+          <label>أو حسب الصفحة والسطر</label>
+          <div class="row2">
+            <input class="inp" id="pPage" type="number" min="1" max="612" placeholder="الصفحة (1–612)" inputmode="numeric">
+            <input class="inp" id="pLine" type="number" min="1" max="15" placeholder="السطر (1–15)" inputmode="numeric">
+          </div>
+        </div>
+        <div class="preview"><div class="paper" id="pPreview"></div></div>
+        <div class="tools"><button class="btn on" id="pApply">تعيين كنقطة البداية</button></div>
+      </div>
+
+      <div class="card surface">
+        <div class="card-title"><h2>🎯 الكميات اليومية</h2></div>
+        <div class="field">
+          <label>أسطر الحفظ الجديد يومياً</label>
+          <div class="range-row"><input type="range" id="sLines" min="3" max="6" step="1"><span class="v" id="sLinesV"></span></div>
+          <div class="note">مع «الوقف الذكي»: إن انتهى الورد وسط آية يُكمل النظام حتى نهايتها تلقائياً.</div>
+        </div>
+        <div class="switch"><span>تسميع حفظ الأمس قبل الحفظ الجديد</span><button class="tg" id="sNear" aria-label="تسميع الأمس"></button></div>
+        <div class="field">
+          <label>اتجاه الحفظ</label>
+          <div class="seg" id="sDir" style="margin:0">
+            <button data-v="0">من الفاتحة إلى الناس</button>
+            <button data-v="1">من الناس إلى الفاتحة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card surface">
+        <div class="card-title"><h2>🧭 مسارا المراجعة</h2></div>
+        <div class="note" style="margin-top:0">يتقدّم المسار يوماً بيوم عند تقييمك «متقن»، ويُعاد المقطع غداً إن احتاج تثبيتاً. بعد آخر سورة يبدأ دورة جديدة.</div>
+        <div id="trackForm"></div>
+      </div>
+
+      <div class="card surface">
+        <div class="card-title"><h2>🎨 عرض المصحف</h2></div>
+        <div class="seg" id="sPaper" style="margin:0">
+          <button data-v="beige">ورقي بيج</button>
+          <button data-v="night">ليلي</button>
+        </div>
+        <div class="tools"><a class="btn" href="viewer.html">📖 تصفّح المصحف كاملاً</a></div>
+      </div>
+
+      <div class="card surface" id="syncCard">
+        <div class="card-title"><h2>☁️ المزامنة السحابية (Supabase)</h2><span class="meta" id="syncBadge">غير متصل</span></div>
+        <p class="note" style="margin-top:0">لمزامنة حفظك ومراجعتك بين الآيفون والكمبيوتر. بياناتك محفوظة محلياً أولاً وتعمل بدون إنترنت.</p>
+        <div id="syncLoggedOut">
+          <div class="field"><label>البريد الإلكتروني</label><input class="inp" id="syncEmail" type="email" placeholder="name@example.com" dir="ltr"></div>
+          <div class="field"><label>كلمة المرور</label><input class="inp" id="syncPass" type="password" placeholder="••••••" dir="ltr"></div>
+          <div class="tools">
+            <button class="btn on" id="syncInBtn">تسجيل الدخول</button>
+            <button class="btn" id="syncUpBtn">حساب جديد</button>
+          </div>
+        </div>
+        <div id="syncLoggedIn" class="hidden">
+          <div class="pos-now">مسجّل كـ: <b id="syncUserEmail" dir="ltr"></b></div>
+          <div class="note" id="syncMeta"></div>
+          <div class="tools">
+            <button class="btn on" id="syncPushBtn">⬆️ رفع للسحابة</button>
+            <button class="btn" id="syncPullBtn">⬇️ استرجاع من السحابة</button>
+            <button class="btn danger small" id="syncOutBtn">خروج</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card surface">
+        <div class="card-title"><h2>✨ المخطط الذكي (Gemini)</h2><span class="meta">قريباً</span></div>
+        <p class="note" style="margin-top:0">سيقرأ سجلّ إنجازك وتقييماتك (متقن / يحتاج تثبيت) ويقترح تعديل الكميات. جدولة المراجعة نفسها تعمل محلياً الآن دون إنترنت.</p>
+        <div class="field">
+          <label>مفتاح Gemini API (يُحفظ على جهازك فقط)</label>
+          <input class="inp" id="gKey" type="password" placeholder="AIza…" autocomplete="off" dir="ltr">
+        </div>
+        <div class="tools">
+          <button class="btn" id="exportBtn">⬇️ تصدير السجل</button>
+          <button class="btn" id="importBtn">⬆️ استيراد</button>
+          <input type="file" id="importFile" accept="application/json" class="hidden">
+        </div>
+      </div>
+
+      <div class="card surface">
+        <div class="card-title"><h2>⚙️ البيانات</h2></div>
+        <div class="tools">
+          <button class="btn danger" id="resetBtn">مسح كل البيانات</button>
+          <button class="btn" id="demoBtn">تحميل العرض التجريبي</button>
+        </div>
+        <div class="tools">
+          <button class="btn" id="wizBtn">🪄 إعادة معالج الإعداد</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ المشغل الصوتي المدمج (يُنقل داخل بطاقة الورد تحت المصحف) ============ -->
+<div class="player none" id="player">
+  <div class="prow">
+    <button class="pbtn play" data-p="play" aria-label="تشغيل آيات المقطع">▶</button>
+    <div class="pmid">
+      <div class="ttl"><b data-p="title">—</b><small data-p="sub"></small></div>
+      <div class="pbar"><i data-p="fill"></i><input type="range" min="0" max="1000" value="0" data-p="seek" aria-label="الموضع داخل المقطع"></div>
+    </div>
+    <button class="pbtn sm on" data-p="loop" aria-label="تكرار المقطع" title="تكرار المقطع">🔁</button>
+    <button class="pbtn sm" data-p="more" aria-label="خيارات" title="خيارات">⋯</button>
+    <button class="pbtn sm" data-p="min" aria-label="طيّ المشغّل" title="طيّ إلى زر صغير">⌄</button>
+  </div>
+  <div class="pmore">
+    <div class="pline"><span data-p="time" class="ptime"></span><span data-p="abinfo"></span></div>
+    <div class="pline">
+      <button class="btn" data-p="prev">الآية السابقة</button>
+      <button class="btn" data-p="next">الآية التالية</button>
+      <button class="pbtn txt" data-p="speed" aria-label="السرعة">1x</button>
+    </div>
+    <div class="pline">
+      <button class="btn" data-p="setA" title="ضبط يدوي لبداية المقطع">البداية هنا</button>
+      <button class="btn" data-p="setB" title="ضبط يدوي لنهاية المقطع">النهاية هنا</button>
+      <button class="btn" data-p="clearAB" title="العودة لحدود الآيات">↺</button>
+      <select data-p="reader" aria-label="القارئ"></select>
+      <input type="file" accept="audio/*" data-p="file" class="hidden">
+    </div>
+  </div>
+</div>
+<button class="pmini" id="pmini" aria-label="إظهار المشغّل"><b>♪</b></button>
+
+<!-- ============ وضع التركيز: الآيات + عداد التكرار فقط ============ -->
+<div class="focus hidden" id="focus" role="dialog" aria-label="وضع التركيز">
+  <div class="fbody" id="fBody"></div>
+  <!-- كبسولة فائقة الصغر في الزاوية: إغلاق + الصوت + العدّاد فقط -->
+  <div class="fhud" id="fHud">
+    <button class="fbtn" id="fClose" aria-label="خروج (Esc)" title="خروج (Esc)">✕</button>
+    <button class="fbtn" id="fAud" aria-label="شريط الصوت (A)" title="شريط الصوت (A)">🎧</button>
+    <span class="faud hidden" id="fAudBar">
+      <button class="fbtn" id="fPlay" aria-label="تشغيل/إيقاف المقطع (P)" title="تشغيل/إيقاف المقطع (P)">▶</button>
+      <button class="fbtn" id="fLoop" aria-label="تكرار المقطع" title="تكرار المقطع">🔁</button>
+      <small id="fNow"></small>
+    </span>
+    <button class="tap" id="tap" aria-label="تكرار +1 (مسافة) — ضغط مطوّل للتصفير" title="تكرار +1 (مسافة) · ضغط مطوّل = تصفير">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="tr"/><circle cx="50" cy="50" r="45" class="tp" id="tapRing"/></svg>
+      <b id="tapN">0</b><small id="tapT">/ 10</small>
+    </button>
+  </div>
+</div>
+
+<!-- ============ قارئ المصحف الكامل: صفحة كاملة + صوت متواصل + تظليل ============ -->
+<div class="focus reader hidden" id="reader" role="dialog" aria-label="قارئ المصحف">
+  <div class="fbody" id="rBody"></div>
+  <div class="fhud rhud" id="rHud">
+    <button class="fbtn" id="rClose" aria-label="إغلاق (Esc)" title="إغلاق (Esc)">✕</button>
+    <button class="fbtn" id="rNext" aria-label="الصفحة التالية (←)" title="الصفحة التالية (←)">‹</button>
+    <small class="rpg" id="rPg"></small>
+    <button class="fbtn" id="rPrev" aria-label="الصفحة السابقة (→)" title="الصفحة السابقة (→)">›</button>
+    <button class="tap rplay" id="rPlay" aria-label="تشغيل/إيقاف (مسافة)" title="تشغيل/إيقاف (مسافة) — المس أي سطر للتشغيل منه">▶</button>
+  </div>
+</div>
+
+<!-- ============ معالج الإعداد (مرة واحدة) ============ -->
+<div class="wiz hidden" id="wiz" role="dialog" aria-label="معالج الإعداد"><div class="wiz-in surface" id="wizIn"></div></div>
+
+<!-- ============ الأقسام القادمة: بطاقة «قريباً» ============ -->
+<div class="soon hidden" id="soon" role="dialog" aria-modal="true" aria-labelledby="soonT">
+  <div class="soon-in surface">
+    <div class="soon-ico" id="soonIco">🎓</div>
+    <span class="soon-tag">قريباً</span>
+    <h3 id="soonT">الدروس</h3>
+    <p id="soonP"></p>
+    <button class="cta" id="soonOk">حسناً — أكمل وردي</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

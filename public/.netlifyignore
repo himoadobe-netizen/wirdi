@@ -1,0 +1,11 @@
+_local/
+mushaf_awqaf.pdf
+*.bat
+lines/
+lines_dark/
+pages/
+review.html
+sync-test.html
+viewer.html
+preview.html
+preview_ui.html
