@@ -879,3 +879,23 @@ body.ab-on .pmini{bottom:calc(var(--sab) + 86px)}
 body:not([data-tab=wird]) .actbar,body.focus-open .actbar,body.dr-on .actbar{display:none}
 @media (min-width:1000px){.actbar{display:none!important}body.ab-on .app{padding-bottom:60px}}
 @media (display-mode:standalone){.shell-top{padding-top:calc(var(--sat) + 4px)}}
+
+/* ======================= v24: صفحات المصحف من صور الأوقاف نفسها ======================= */
+.paper.img{padding:10px 8px 46px;background:var(--paper)}
+.paper.img .pzoom{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x pan-y pinch-zoom}
+.paper.img .pinner{width:calc(100% * var(--fzs));margin-inline:auto;transition:width .2s ease}
+.paper.img .mpage{position:relative}
+.paper.img .mpage + .mpage{margin-top:14px;padding-top:14px;border-top:1px dashed var(--stroke-hi)}
+.paper.img .lnw{position:relative}
+.paper.img .lnw.empty-ln{aspect-ratio:1120/150}
+.paper.img img.ln{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.paper.img .lnw.out img.ln{opacity:.26;filter:grayscale(.4)}
+.paper.night.img .lnw.out img.ln:not(.dk){filter:invert(1) hue-rotate(180deg) brightness(.94);opacity:.24}
+.paper.img .lnw.in img.ln{opacity:1}
+.paper.img.tasmee .lnw.out img.ln{opacity:.12;filter:blur(3px) grayscale(1)}
+.paper.img .loc{display:none}
+.focus .paper.img .loc{display:block;top:auto;bottom:10px}
+.focus .paper.img{width:min(100cqw,640px);max-height:100%;overflow-y:auto;padding:12px 8px 50px}
+#reader .paper.img .lnw[data-i]{cursor:pointer}
+.paper.img .fzc{bottom:8px}
+.wside .tools:not(.rate) .btn{padding:8px 6px;font-size:12px;white-space:nowrap}

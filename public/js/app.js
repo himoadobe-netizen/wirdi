@@ -1,5 +1,4 @@
 import * as M from './mushaf.js';
-import * as Wqaf from './wqaf.js';
 import * as SRS from './srs.js';
 import * as Sync from './sync.js';
 import { load, save, clear, defaults, today, addDays, parse, diffDays } from './store.js';
@@ -116,13 +115,42 @@ function seedDemo() {
 /* ======================= عرض المصحف ======================= */
 const view = (item) => (item.lines && 'cutEnd' in item ? item : M.buildRange(item.s, item.a0, item.a1));
 
+/* ---- v24: المصحف من صور الأوقاف نفسها (صفحات كاملة بلا أي تغيير) — أسطر خارج ورد اليوم مظلّلة ---- */
+function pageLines(p, night, isIn, cuts = {}, only = false) {
+  let h = '';
+  for (let l = 1; l <= M.LPP; l++) {
+    const i = M.idx(p, l), r = M.line(i);
+    if (only && !(r && r[0] && isIn(i))) continue;          // «باقي الصفحة» مطفأ: أسطر الورد فقط
+    if (!r || !r[0]) { h += '<div class="lnw empty-ln"></div>'; continue; }
+    const inw = isIn(i), c = cuts[i] || '';
+    h += `<div class="lnw ${inw ? 'in' : 'out'}" data-i="${i}"><img class="ln ${inw && r[0] === 3 ? 't' : ''} ${night && r[0] === 1 ? 'dk' : ''}" src="${M.lineImg(i, night)}" alt="" decoding="async" draggable="false">${c}</div>`;
+  }
+  return `<div class="mpage" data-page="${p}">${h}</div>`;
+}
 function paperHTML(item, opts = {}) {
   const night = st.settings.paper === 'night';
-  if (!item) return `<div class="paper wqaf ${night ? 'night' : ''}" id="${opts.id || ''}"><div class="empty">${opts.empty || 'لا يوجد مقطع'}</div></div>`;
-  const v = view(item);
-  const p = M.pos(v.lines[0]);
-  return `<div class="paper wqaf ${night ? 'night' : ''} ${opts.tasmee ? 'tasmee' : ''}" id="${opts.id || ''}" data-req="${item.s}:${item.a0}-${item.a1}">
-    <span class="loc">ص ${p.p}</span>${FZC}<div class="wqaf-body"><div class="wqaf-load">جاري تحميل الآيات…</div></div></div>`;
+  if (!item) return `<div class="paper img ${night ? 'night' : ''}" id="${opts.id || ''}"><div class="empty">${opts.empty || 'لا يوجد مقطع'}</div></div>`;
+  const v = view(item), dl = M.displayLines(v);
+  const inSet = new Set([...dl.pre, ...v.lines]);
+  const p0 = M.pos(dl.pre[0] ?? v.lines[0]).p, p1 = M.pos(v.lines[v.lines.length - 1]).p;
+  const cuts = {};
+  if (v.cutStart != null) cuts[v.lines[0]] = `<span class="cut start" style="width:${((1120 - v.cutStart) / 1120 * 100).toFixed(2)}%"></span>`;
+  if (v.cutEnd != null) { const e = v.lines[v.lines.length - 1]; cuts[e] = (cuts[e] || '') + `<span class="cut end" style="width:${(v.cutEnd / 1120 * 100).toFixed(2)}%"></span>`; }
+  let pages = '';
+  const only = opts.only ?? st.settings.fullPage === false;
+  for (let p = p0; p <= p1; p++) pages += pageLines(p, night, (i) => inSet.has(i), cuts, only);
+  return `<div class="paper img ${night ? 'night' : ''} ${opts.tasmee ? 'tasmee' : ''}" id="${opts.id || ''}" data-req="${item.s}:${item.a0}-${item.a1}">
+    ${FZC}<div class="pzoom"><div class="pinner">${pages}</div></div></div>`;
+}
+
+/** الآية تحت نقطة اللمس في سطر (x بإحداثيات الصورة 0–1120 من اليسار) — من الخريطة فقط */
+function ayahAtPoint(i, x) {
+  const r = M.line(i);
+  if (!r || r[0] !== 3) return null;
+  const ends = r[5] || [];
+  for (let j = 0; j < ends.length; j++) if (x >= ends[j]) return { s: r[1], a: r[2] + j };
+  const a = r[2] + ends.length;
+  return a <= M.surah(r[1]).ayat ? { s: r[1], a } : { s: r[1], a: r[2] + Math.max(0, ends.length - 1) };
 }
 
 /* ---- v23: حجم خط المصحف (أ− / أ+) — يُحفظ في الإعدادات ويطبَّق على الورد والتركيز والقارئ ---- */
@@ -140,53 +168,10 @@ function stepFz(d) {
   toast(`حجم الخط: ${i + 1} من ${FZ.length}`);
 }
 
-/** v23: رأس صفحة مصحف الأوقاف (كما في المطبوع): أسماء السور يميناً · رقم الصفحة وسطاً · الجزء بالكلمات يساراً */
-const JUZW = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
-  'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
-  'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
-function framePages(body) {
-  body.querySelectorAll('.mushaf-page').forEach((pg) => {
-    if (pg.querySelector('.mp-head')) return;
-    const ays = [...pg.querySelectorAll('.ayah[data-sura]')];
-    if (!ays.length) return;
-    const names = [...new Set(ays.map((x) => M.surah(+x.dataset.sura)?.name).filter(Boolean))];
-    const t = +ays[0].dataset.thumn || 0, j = t ? Math.min(30, Math.ceil(t / 16)) : 0;
-    const head = document.createElement('div');
-    head.className = 'mp-head';
-    head.innerHTML = `<span class="mh-s">${names.length > 1 ? 'سُورَةُ ' + names.join(' وَ') : 'سُورَةُ ' + names[0]}</span><span class="mh-p">${pg.dataset.page || ''}</span><span class="mh-j">${j ? 'الجُزْءُ ' + JUZW[j - 1] : ''}</span>`;
-    pg.prepend(head);
-  });
-}
-
-async function fillPaper(el, item, isFocus = false) {
+/** الصور جاهزة فوراً: يكفي رسم التظليل */
+function fillPaper(el, item) {
   if (!el || !item) return;
-  const key = `${item.s}:${item.a0}-${item.a1}`;
-  try {
-    const r = await Wqaf.getRange(item.s, item.a0, item.a1, 'pages');
-    if (!el.isConnected || el.dataset.req !== key) return;
-    const body = el.querySelector('.wqaf-body');
-    if (body) {
-      body.innerHTML = r.html;
-      body.querySelectorAll('.ayah').forEach((ay) => ay.classList.add('in-wird'));
-      framePages(body);
-    }
-    if (isFocus) {
-      const pgs = [...el.querySelectorAll('.mushaf-page')];
-      const pages = pgs.map((d) => +d.dataset.page);
-      if (pages.length > 1) {
-        F.pg = Math.max(0, Math.min(F.pg || 0, pages.length - 1));
-        pgs.forEach((d, idx) => (d.style.display = idx === F.pg ? '' : 'none'));
-        const loc = el.querySelector('.loc');
-        if (loc) loc.textContent = `ص ${pages[F.pg]} · ${F.pg + 1}/${pages.length}`;
-      }
-      F.pages = pages.length; F.pageList = pages;
-    }
-    paintHL();
-  } catch (e) {
-    if (!el.isConnected || el.dataset.req !== key) return;
-    const body = el.querySelector('.wqaf-body');
-    if (body) body.innerHTML = '<div class="empty">تعذّر تحميل الآيات — تأكد من الاتصال بالإنترنت</div>';
-  }
+  paintHL();
 }
 
 /* ---- تظليل الآية المقروءة الآن (متزامن مع الصوت) ---- */
@@ -203,9 +188,17 @@ function ayahSegs(s, a) {
   return out;
 }
 function paintHL() {
-  $$('.paper.wqaf .ayah.hl-on').forEach((e) => e.classList.remove('hl-on'));
+  $$('.paper .hl').forEach((e) => e.remove());
   if (!HL.k) return;
-  $$(`.paper.wqaf .ayah[data-sura="${HL.s}"][data-ayah="${HL.k}"]`).forEach((e) => e.classList.add('hl-on'));
+  for (const [i, xr, xl] of ayahSegs(HL.s, HL.k)) {
+    $$(`.paper .lnw[data-i="${i}"]`).forEach((w) => {
+      const h = document.createElement('i');
+      h.className = 'hl';
+      h.style.right = ((1120 - Math.min(1120, xr + 10)) / 1120 * 100).toFixed(2) + '%';
+      h.style.left = (Math.max(0, xl - 10) / 1120 * 100).toFixed(2) + '%';
+      w.appendChild(h);
+    });
+  }
 }
 function onAyah(s, k) {
   HL.s = s; HL.k = k; paintHL();
@@ -523,7 +516,8 @@ function renderWird() {
       ${badges ? `<div class="badges">${badges}</div>` : ''}
       ${P.length > 1 && !isLocked ? `<div class="parts" role="tablist">${P.map((x, i) => `<button class="pt pt-${x.role} ${i === pi ? 'on' : ''}" data-pi="${i}"><b>${i + 1}. ${ROLE[x.role]}</b><small>${short(x.item)}</small></button>`).join('')}</div>` : ''}
       ${isLocked ? '' : `<div class="tools">
-        <button class="btn ${tasmee ? 'on' : ''}" id="tTasmee">${tasmee ? '🙈 إظهار النص' : '👁 إخفاء للتسميع'}</button>
+        <button class="btn ${tasmee ? 'on' : ''}" id="tTasmee">${tasmee ? '🙈 إظهار النص' : '👁 تسميع'}</button>
+        <button class="btn ${st.settings.fullPage !== false ? 'on' : ''}" id="tFull" title="إظهار/إخفاء باقي آيات الصفحة">📄 باقي الصفحة</button>
         <button class="btn ink" id="tFocus">◎ التركيز</button>
       </div>
       ${(curTab === 'new' || part?.role === 'new') && item ? extraHTML(item) : ''}`}
@@ -545,10 +539,11 @@ function renderWird() {
   $$('[data-pi]', card).forEach((b) => (b.onclick = () => { curPart[curTab] = +b.dataset.pi; renderWird(); }));
   $('#skipLock') && ($('#skipLock').onclick = () => { unlockNew = true; renderWird(); });
   $('#tTasmee') && ($('#tTasmee').onclick = () => { tasmee = !tasmee; renderWird(); });
+  $('#tFull') && ($('#tFull').onclick = () => { st.settings.fullPage = st.settings.fullPage === false; persist(); toast(st.settings.fullPage ? 'تظهر الصفحة كاملة — باقي الآيات باهتة' : 'يظهر ورد اليوم فقط'); renderWird(); });
   $('#tFocus') && ($('#tFocus').onclick = openFocus);
   $('#tExtra') && ($('#tExtra').onclick = () => { extraOpen = !extraOpen; renderWird(); });
   $$('[data-x]', card).forEach((b) => (b.onclick = () => addExtra(curTab, item, b.dataset.x, date)));
-  $('#paper')?.addEventListener('click', (e) => { const ay = e.target.closest('.ayah'); if (ay && tasmee) ay.classList.toggle('peek'); });
+  $('#paper')?.addEventListener('click', (e) => { const im = e.target.closest('.lnw.in img.ln.t'); if (im && tasmee) im.classList.toggle('peek'); });
   $$('[data-rate]', card).forEach((b) => (b.onclick = () => rateItem(curTab, item, b.dataset.rate, date)));
   $('#complete') && ($('#complete').onclick = () => complete(D, date));
   $('#skipNext') && ($('#skipNext').onclick = () => { curTab = nextK; tasmee = nextK === 'near' && !rated.near; renderWird(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -1270,23 +1265,9 @@ function surahOnPage(p) {
 }
 function readerPageHTML(p) {
   const night = st.settings.paper === 'night';
-  return `<div class="paper wqaf ${night ? 'night' : ''}" id="rPaper" data-page="${p}"><span class="loc">ص ${p}</span>${FZC}<div class="wqaf-body"><div class="wqaf-load">جاري تحميل الصفحة…</div></div></div>`;
+  return `<div class="paper img ${night ? 'night' : ''}" id="rPaper" data-page="${p}"><span class="loc">ص ${p}</span>${FZC}<div class="pzoom"><div class="pinner">${pageLines(p, night, () => true)}</div></div></div>`;
 }
-async function fillReaderPage(p) {
-  const el = $('#rPaper');
-  if (!el) return;
-  try {
-    const r = await Wqaf.getPage(p);
-    if (!el.isConnected || +el.dataset.page !== p) return;
-    const body = el.querySelector('.wqaf-body');
-    if (body) { body.innerHTML = `<div class="mushaf-page" data-page="${p}">${r.html}</div>`; framePages(body); }
-    paintHL();
-  } catch (e) {
-    if (!el.isConnected || +el.dataset.page !== p) return;
-    const body = el.querySelector('.wqaf-body');
-    if (body) body.innerHTML = '<div class="empty">تعذّر تحميل الصفحة — تأكد من الاتصال بالإنترنت</div>';
-  }
-}
+function fillReaderPage() { paintHL(); }
 function openReader(p, s) {
   if (R.on) roadStop();
   if (F.open) closeFocus();
@@ -1364,8 +1345,9 @@ function initRoad() {
   // لمس أي آية ← تشغيل من الآية التي تحت الإصبع
   $('#rBody').addEventListener('click', (e) => {
     if (moved) { moved = false; return; }
-    const ay = e.target.closest('.ayah[data-sura][data-ayah]'); if (!ay) return;
-    readerPlayFrom(+ay.dataset.sura, +ay.dataset.ayah);
+    const w = e.target.closest('.lnw[data-i]'); if (!w) return;
+    const rc = w.getBoundingClientRect(), hit = ayahAtPoint(+w.dataset.i, ((e.clientX - rc.left) / rc.width) * 1120);
+    if (hit) readerPlayFrom(hit.s, hit.a);
   });
 }
 
