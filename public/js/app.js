@@ -3,7 +3,7 @@ import * as Wqaf from './wqaf.js';
 import * as SRS from './srs.js';
 import * as Sync from './sync.js';
 import { load, save, clear, defaults, today, addDays, parse, diffDays } from './store.js';
-import { Player } from './audio.js';
+import { Player, READERS } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -819,6 +819,7 @@ function renderPlan() {
   $('#sNear').classList.toggle('on', s.nearReview);
   $$('#sDir button').forEach((b) => b.classList.toggle('on', +b.dataset.v === (s.reverse ? 1 : 0)));
   $$('#sPaper button').forEach((b) => b.classList.toggle('on', b.dataset.v === s.paper));
+  $$('#sReader button').forEach((b) => b.classList.toggle('on', b.dataset.v === (player?.reader || s.reader || 'qaryou')));
   if (document.activeElement !== $('#gKey')) $('#gKey').value = s.geminiKey || '';
   renderSyncBox();
 }
@@ -864,6 +865,8 @@ function initPlan() {
   $('#sLines').onchange = () => { persist(); renderWird(); };
   $('#sNear').onclick = () => { st.settings.nearReview = !st.settings.nearReview; persist(); curTab = null; renderAll(); };
   $$('#sDir button').forEach((b) => (b.onclick = () => { st.settings.reverse = b.dataset.v === '1'; persist(); renderAll(); }));
+  $('#sReader').innerHTML = READERS.filter((r) => r.id !== 'local').map((r) => `<button data-v="${r.id}">${r.name}</button>`).join('');
+  $$('#sReader button').forEach((b) => (b.onclick = () => { player.useReader(b.dataset.v); renderPlan(); toast('🎙 القارئ: ' + b.textContent); }));
   $$('#sPaper button').forEach((b) => (b.onclick = () => { st.settings.paper = b.dataset.v; persist(); renderAll(); preview(); }));
   $('#gKey').onchange = (e) => { st.settings.geminiKey = e.target.value.trim(); persist(); toast('حُفظ المفتاح على جهازك'); };
 
@@ -1376,6 +1379,7 @@ async function boot() {
     onReader: (id) => { st.settings.reader = id; persist(); },
     onMini: (v) => { st.settings.playerMini = v; persist(); },
     lengths: (s) => M.ayahLengths(s),
+    ayatCount: (s) => M.surah(s).ayat,
     onAyah,
     onPlay: () => { if (F.open) fPlayDraw(); if (R.on) renderRoad(); if (RD.open) rPlayDraw(); },
     onLoop: () => F.open && fPlayDraw(),

@@ -3,10 +3,17 @@
 // التوقيت: data/timings.json (ملف موحّد لكل السور، يُبنى بـ tools/merge_timings.py) ثم data/timings/SSS.json إن وُجد (مستخرج من وقفات القارئ، أو مصحَّح يدوياً في sync-test)،
 // وإلا تقدير تقريبي من أطوال الآيات على الأسطر ومدة الملف (يُعلَّم «≈»). ويمكن ضبط البداية/النهاية يدوياً لكل مقطع.
 
+// القرّاء: القريو (الأوقاف) بتوقيت مستخرج محلياً، وثلاثة من سيرفر «المصحف الجامع» بتوقيت آيات جاهز (مللي ثانية).
+// استخدام شخصي فقط. حدود الآيات تبقى من الخريطة: يُرفض أي ملف توقيت لا يطابق عدد آيات السورة في mushaf.json.
+const MQ = 'https://audio.mushaf-qaloon.com/', MQT = 'https://quran-content.mushaf-qaloon.com/timings/';
 export const READERS = [
-  { id: 'qaryou', name: 'عبد الحميد القريو', base: 'https://mushaf.awqaf.gov.ly/quran-audio/abdulhamid-alqaryou/m/' },
+  { id: 'qaryou', name: 'عبد الحميد القريو (الأوقاف)', audio: (s) => `https://mushaf.awqaf.gov.ly/quran-audio/abdulhamid-alqaryou/m/${p3(s)}/${p3(s)}.mp3` },
+  { id: 'rajab', name: 'أحمد صالح رجب', audio: (s) => `${MQ}rajab/${p3(s)}.mp3`, remote: `${MQT}rajab/` },
+  { id: 'alqryw', name: 'عبد الحميد القريو (تسجيل آخر)', audio: (s) => `${MQ}alqryw/${p3(s)}.mp3`, remote: `${MQT}alqryw/` },
+  { id: 'naihi', name: 'وليد النائحي', audio: (s) => `${MQ}naihi_timed/${p3(s)}.mp3`, remote: `${MQT}naihi_timed/` },
   { id: 'local', name: 'ملف من جهازي' },
 ];
+export const readerName = (id) => READERS.find((r) => r.id === id)?.name || '';
 
 const p3 = (n) => String(n).padStart(3, '0');
 const fmtT = (t) => {
@@ -23,8 +30,23 @@ function fetchAll() {
   if (!ALL) ALL = fetch('data/timings.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   return ALL;
 }
-async function fetchTimings(s) {
-  if (TM.has(s)) return TM.get(s);
+/** توقيت جاهز من سيرفر القارئ: {ayat:{"1":[ms,ms]}} ← [[ث,ث],…] بترتيب الآيات، ويُرفض إن لم يطابق عدد الآيات */
+async function fetchRemote(r, s, nAyat) {
+  try {
+    const res = await fetch(r.remote + p3(s) + '.json');
+    if (!res.ok) return null;
+    const j = await res.json();
+    const ay = [];
+    for (let k = 1; j.ayat && j.ayat[k]; k++) ay.push([j.ayat[k][0] / 1000, j.ayat[k][1] / 1000]);
+    if (!ay.length || (nAyat && ay.length !== nAyat)) return null;
+    return { ayat: ay, duration: j.duration_ms / 1000, source: r.id };
+  } catch (e) { return null; }
+}
+async function fetchTimings(s, reader = 'qaryou', nAyat = 0) {
+  const ck = reader + ':' + s;
+  if (TM.has(ck)) return TM.get(ck);
+  const r = READERS.find((x) => x.id === reader);
+  if (r && r.remote) { const j = await fetchRemote(r, s, nAyat); TM.set(ck, j); return j; }
   let j = null;
   try {
     const m = JSON.parse(localStorage.getItem('wirdi.timings.' + p3(s)) || 'null');   // تصحيح يدوي
@@ -38,7 +60,7 @@ async function fetchTimings(s) {
   if (!j) {
     try { const r = await fetch(`data/timings/${p3(s)}.json`); if (r.ok) j = await r.json(); } catch (e) { /* لا توقيت */ }
   }
-  TM.set(s, j);
+  TM.set(ck, j);
   return j;
 }
 
@@ -97,8 +119,7 @@ export class Player {
     sel.innerHTML = READERS.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
     sel.onchange = () => {
       if (sel.value === 'local') { $('[data-p=file]').click(); return; }
-      this.reader = sel.value; this.hooks.onReader(sel.value);
-      const it = this.item; this.item = null; this.s = null; if (it) this.load(it, this.title);
+      this.useReader(sel.value);
     };
     $('[data-p=file]').onchange = (e) => {
       const f = e.target.files[0];
@@ -143,9 +164,9 @@ export class Player {
 
   src(s) {
     if (this.reader === 'local') return this.localUrl;
-    if (LOCAL) return `_local/${p3(s)}.mp3`;
+    if (LOCAL && this.reader === 'qaryou') return `_local/${p3(s)}.mp3`;
     const r = READERS.find((x) => x.id === this.reader);
-    return r && r.base ? `${r.base}${p3(s)}/${p3(s)}.mp3` : null;
+    return r && r.audio ? r.audio(s) : null;
   }
 
   /** تحميل مقطع (سورة + آيات من/إلى). لا يبدأ التشغيل إلا بطلب، ولا يُحمَّل الصوت مسبقاً */
@@ -169,7 +190,8 @@ export class Player {
       this.tm = null; this.approx = false;
       const u = this.src(item.s);
       if (u && this.a.src !== new URL(u, location.href).href) this.a.src = u;
-      fetchTimings(item.s).then((j) => { if (this.s === item.s && j) { this.tm = j.ayat; this.approx = false; this.calc(); this.render(); } });
+      const rd = this.reader;
+      fetchTimings(item.s, rd, this.nAyat(item.s)).then((j) => { if (this.s === item.s && this.reader === rd && j) { this.tm = j.ayat; this.approx = false; this.calc(); this.render(); } });
     } else {
       this.calc();
       if (this.rng && this.a.readyState >= 1) { try { this.a.currentTime = this.rng.rs; } catch (e) { /* */ } }
@@ -177,7 +199,7 @@ export class Player {
     $title(this, title);
     if ('mediaSession' in navigator && title) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: title.main + ' · ' + title.sub, artist: READERS.find((r) => r.id === this.reader)?.name || '', album: 'مصحف الأوقاف — رواية قالون',
+        title: title.main + ' · ' + title.sub, artist: readerName(this.reader), album: 'مصحف الأوقاف — رواية قالون',
         artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
       });
     }
@@ -189,7 +211,7 @@ export class Player {
     const a = this.a, s = this.s;
     if (!this.item) return false;
     if (!this.tm) {
-      const j = this.reader === 'local' ? null : await fetchTimings(s);
+      const j = this.reader === 'local' ? null : await fetchTimings(s, this.reader, this.nAyat(s));
       if (j) { this.tm = j.ayat; this.approx = false; }
     }
     if (a.readyState < 1) {               // نحتاج المدة (للتقدير) وقابلية القفز
@@ -281,7 +303,18 @@ export class Player {
   }
   setLoop(v) { this.loop = v; this.$('[data-p=loop]').classList.toggle('on', v); this.hooks.onLoop?.(v); }
   setSpeed(v) { this.a.playbackRate = v; this.$('[data-p=speed]').textContent = v + 'x'; }
-  setReader(id) { this.reader = id === 'local' ? 'qaryou' : id; this.$('[data-p=reader]').value = this.reader; }
+  /** تبديل القارئ أثناء الاستعمال: يُحفظ الاختيار ويُعاد تحميل المقطع الحالي بصوت القارئ الجديد وتوقيته */
+  useReader(id) {
+    if (!READERS.some((r) => r.id === id && r.id !== 'local')) return;
+    const playing = !this.a.paused;
+    this.reader = id; this.$('[data-p=reader]').value = id; this.hooks.onReader(id);
+    const it = this.item; this.item = null; this.s = null; this.tm = null;
+    if (it) { this.load(it, this.title); if (playing) this.play(); }
+    if ('mediaSession' in navigator && navigator.mediaSession.metadata) navigator.mediaSession.metadata.artist = readerName(id);
+  }
+  setReader(id) { this.reader = READERS.some((r) => r.id === id && r.id !== 'local') ? id : 'qaryou'; this.$('[data-p=reader]').value = this.reader; }
+  /** عدد آيات السورة من الخريطة (لرفض أي توقيت لا يطابقها) */
+  nAyat(s) { try { return this.hooks.ayatCount ? this.hooks.ayatCount(s) : 0; } catch (e) { return 0; } }
 
   render() { this.renderTime(); this.renderPlay(); }
   clearAyah() { if (this.curAyah != null) { this.curAyah = null; this.hooks.onAyah?.(null, null); } }
