@@ -37,8 +37,15 @@ const p2 = (n) => String(n).padStart(2, '0');
 
 export function lineImg(i, night = false) {
   const { p, l } = pos(i);
-  if (night && D.lines[i][0] === 1) return `lines_dark/${p3(p)}/${p2(l)}.png`;
-  return `lines/${p3(p)}/${p2(l)}.png`;
+  // WebP بلا فقد (نفس بكسلات PNG الأصلية، نصف الحجم) — tools/lines_to_webp.py
+  if (night && D.lines[i][0] === 1) return `lines_dark/${p3(p)}/${p2(l)}.webp`;
+  return `lines/${p3(p)}/${p2(l)}.webp`;
+}
+/** روابط صور أسطر الصفحة p كاملة (للتحميل المسبق) */
+export function pageImgs(p, night = false) {
+  const out = [];
+  for (let i = (p - 1) * LPP; i < p * LPP && i < D.lines.length; i++) if (D.lines[i][0]) out.push(lineImg(i, night));
+  return out;
 }
 
 export function nextText(i) {

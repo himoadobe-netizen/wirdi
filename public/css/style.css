@@ -899,3 +899,12 @@ body:not([data-tab=wird]) .actbar,body.focus-open .actbar,body.dr-on .actbar{dis
 #reader .paper.img .lnw[data-i]{cursor:pointer}
 .paper.img .fzc{bottom:8px}
 .wside .tools:not(.rate) .btn{padding:8px 6px;font-size:12px;white-space:nowrap}
+
+/* v25: الصدى + المخطط الذكي */
+.echo-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.echo-amt { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.echo-amt.hidden { display: none; }
+.echo-amt input { width: 96px; accent-color: var(--accent); }
+.echo-amt b { min-width: 34px; font-weight: 600; }
+.ai-out { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft, rgba(0,0,0,.04)); line-height: 1.9; white-space: pre-line; }
+.ai-out.hidden { display: none; }

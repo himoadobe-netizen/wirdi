@@ -1,0 +1,12 @@
+# Netlify: صور المصحف لا تتغيّر أبداً ← تخزين طويل في المتصفح (لا طلب تحقق مع كل صفحة)
+/lines/*
+  Cache-Control: public, max-age=31536000, immutable
+/lines_dark/*
+  Cache-Control: public, max-age=31536000, immutable
+/pages/*
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=604800
+# الكود والبيانات: يتحقق المتصفح من التحديث (والـ Service Worker يخدمها فوراً من الكاش)
+/sw.js
+  Cache-Control: no-cache

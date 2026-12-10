@@ -13,6 +13,16 @@ export const READERS = [
   { id: 'naihi', name: 'وليد النائحي', audio: (s) => `${MQ}naihi_timed/${p3(s)}.mp3`, remote: `${MQT}naihi_timed/` },
   { id: 'local', name: 'ملف من جهازي' },
 ];
+/** سيرفرات الصوت بلا CORS ← لا يمكن معالجة الصوت (الصدى) مباشرة؛ نمرّره عبر نفس الموقع:
+ *  Netlify (`_redirects`) أو tools/serve.py محلياً، فقط عند تفعيل الصدى. */
+const PROXY = [['https://mushaf.awqaf.gov.ly/quran-audio/', '/aud/awqaf/'], ['https://audio.mushaf-qaloon.com/', '/aud/mq/']];
+const viaProxy = (u) => { for (const [a, b] of PROXY) if (u && u.startsWith(a)) return new URL(b + u.slice(a.length), location.href).href; return u; };
+/** نبضة صدى مصطنعة (ضجيج يتلاشى أُسّياً) — تشبه صدى المسجد */
+function impulse(ctx, sec = 2.6, decay = 2.4) {
+  const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
 export const readerName = (id) => READERS.find((r) => r.id === id)?.name || '';
 
 const p3 = (n) => String(n).padStart(3, '0');
@@ -87,6 +97,7 @@ export class Player {
     this.item = null; this.key = null; this.s = null;
     this.tm = null; this.approx = false; this.rng = null;
     this.reader = 'qaryou'; this.localUrl = null;
+    this.echo = { on: false, amt: 40 }; this.fx = null;   // الصدى: fx = {ctx, wet, dry} يُبنى عند أول تفعيل (يحتاج لمسة المستخدم)
     // قائمة تشغيل («رفيق الطريق» وقارئ المصحف): onEnd() يُستدعى عند نهاية النطاق، فإن أعاد غير false
     // تولّى هو المتابعة (تكرار/مقطع تالٍ/سورة تالية) بدل التكرار الافتراضي. onTrack(d) لأزرار السابق/التالي (السيارة والسماعة)
     this.onEnd = null; this.onTrack = null;
@@ -97,6 +108,8 @@ export class Player {
   bind() {
     const a = this.a, $ = this.$;
     $('[data-p=play]').onclick = () => this.toggle();
+    $('[data-p=echo]').onclick = () => { this.setEcho(!this.echo.on, this.echo.amt, true); this.hooks.toast(this.echo.on ? `🕌 الصدى: مفعّل (${this.echo.amt}%)` : 'الصدى: متوقف'); };
+    $('[data-p=echoAmt]').oninput = (e) => this.setEcho(true, +e.target.value, true);
     $('[data-p=loop]').onclick = () => { this.setLoop(!this.loop); this.hooks.toast(this.loop ? 'تكرار المقطع: مفعّل' : 'تكرار المقطع: متوقف'); };
     $('[data-p=speed]').onclick = () => {
       const seq = [1, 1.25, 1.5, 0.75], i = (seq.indexOf(a.playbackRate) + 1) % seq.length;
@@ -166,7 +179,8 @@ export class Player {
     if (this.reader === 'local') return this.localUrl;
     if (LOCAL && this.reader === 'qaryou') return `_local/${p3(s)}.mp3`;
     const r = READERS.find((x) => x.id === this.reader);
-    return r && r.audio ? r.audio(s) : null;
+    const u = r && r.audio ? r.audio(s) : null;
+    return this.fx ? viaProxy(u) : u;            // بعد تفعيل الصدى يمرّ كل الصوت عبر الموقع
   }
 
   /** تحميل مقطع (سورة + آيات من/إلى). لا يبدأ التشغيل إلا بطلب، ولا يُحمَّل الصوت مسبقاً */
@@ -242,8 +256,44 @@ export class Player {
   /** ضبط يدوي صالح (من v3 فقط؛ نقاط A-B القديمة من v1 تُتجاهل لأنها كانت تُفسد بداية المقطع) */
   manual() { const ab = this.hooks.getAB(this.key); return ab && ab.v === 3 && ab.b > ab.a ? ab : null; }
 
+  /** الصدى: on/off وقوته 0–100. أول تفعيل يبني مسار WebAudio (جاف + صدى) ويحوّل الملف الحالي للمرور عبر الموقع */
+  setEcho(on, amt = this.echo.amt, user = false) {
+    this.echo = { on: !!on, amt: Math.max(0, Math.min(100, Math.round(amt))) };
+    if (this.echo.on && !this.fx && user) this.buildFx();
+    if (this.fx) {
+      const w = this.echo.on ? (this.echo.amt / 100) * 1.1 : 0, t = this.fx.ctx.currentTime;
+      this.fx.wet.gain.setTargetAtTime(w, t, 0.05);
+      this.fx.dry.gain.setTargetAtTime(this.echo.on ? 1 - this.echo.amt / 400 : 1, t, 0.05);
+    }
+    const b = this.$('[data-p=echo]'); if (b) b.classList.toggle('on', this.echo.on);
+    const r = this.$('[data-p=echoAmt]'); if (r) { r.value = this.echo.amt; r.closest('.echo-amt')?.classList.toggle('hidden', !this.echo.on); }
+    const v = this.$('[data-p=echoV]'); if (v) v.textContent = this.echo.amt + '%';
+    this.hooks.onEcho && this.hooks.onEcho({ ...this.echo });
+  }
+  buildFx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { this.hooks.toast('المتصفح لا يدعم الصدى'); this.echo.on = false; return; }
+    const a = this.a, ctx = new AC();
+    const t = a.currentTime, playing = !a.paused, cur = a.currentSrc || a.src;
+    a.crossOrigin = 'anonymous';
+    const src = ctx.createMediaElementSource(a);
+    const dry = ctx.createGain(), wet = ctx.createGain(), conv = ctx.createConvolver(), pre = ctx.createDelay(0.2);
+    conv.buffer = impulse(ctx); pre.delayTime.value = 0.025; wet.gain.value = 0;
+    src.connect(dry).connect(ctx.destination);
+    src.connect(pre).connect(conv).connect(wet).connect(ctx.destination);
+    this.fx = { ctx, wet, dry };
+    // الملف الحالي (إن كان من سيرفر خارجي) يُعاد فتحه عبر الموقع من نفس الموضع
+    const nu = viaProxy(cur);
+    if (cur && nu !== cur) {
+      a.src = nu;
+      const go = () => { a.removeEventListener('loadedmetadata', go); try { a.currentTime = t; } catch (e) { /* */ } if (playing) a.play().catch(() => {}); };
+      a.addEventListener('loadedmetadata', go); a.load();
+    }
+  }
   async play() {
     const a = this.a;
+    if (this.echo.on && !this.fx) this.buildFx();          // الصدى محفوظ من جلسة سابقة: يُبنى مع أول لمسة تشغيل
+    if (this.fx && this.fx.ctx.state === 'suspended') this.fx.ctx.resume().catch(() => {});
     this.root.classList.add('loading');
     try { if (!(await this.ensure())) return; }
     catch (e) { this.root.classList.remove('loading'); this.hooks.toast('تعذّر تحميل الصوت — تحقّق من اتصال الإنترنت'); return; }

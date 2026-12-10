@@ -2,7 +2,8 @@
 python -m http.server لا يدعمها، فيتعذّر القفز إلى آية في منتصف السورة.
 الاستعمال: python tools/serve.py [المنفذ=4500]   (من جذر المشروع؛ يخدم مجلد public)
 """
-import os, re, sys
+import os, re, sys, http.client
+from urllib.parse import urlsplit
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -10,7 +11,40 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4500
 
 
+# مثل _redirects في Netlify: الصوت عبر نفس الموقع (لازم للصدى لأن السيرفرات الأصلية بلا CORS)
+PROXY = {"/aud/awqaf/": "https://mushaf.awqaf.gov.ly/quran-audio/", "/aud/mq/": "https://audio.mushaf-qaloon.com/"}
+
+
 class RangeHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        for pre, up in PROXY.items():
+            if self.path.startswith(pre):
+                return self.proxy(up + self.path[len(pre):])
+        return super().do_GET()
+
+    def proxy(self, url):
+        u = urlsplit(url)
+        hdr = {k: v for k, v in (("Range", self.headers.get("Range")), ("User-Agent", self.headers.get("User-Agent"))) if v}
+        try:
+            c = http.client.HTTPSConnection(u.netloc, timeout=60)
+            c.request("GET", u.path, headers=hdr)
+            r = c.getresponse()
+        except Exception:
+            self.send_error(502); return
+        self.send_response(r.status)
+        for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+            if r.getheader(k): self.send_header(k, r.getheader(k))
+        super().end_headers()
+        try:
+            while True:
+                buf = r.read(65536)
+                if not buf: break
+                self.wfile.write(buf)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            c.close()
+
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
                       ".js": "text/javascript", ".json": "application/json",
                       ".mp3": "audio/mpeg", ".webmanifest": "application/manifest+json"}

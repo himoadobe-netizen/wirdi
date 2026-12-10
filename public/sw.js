@@ -2,7 +2,7 @@
 // • واجهة التطبيق وبيانات المصحف: تُخزّن مسبقاً وتُحدَّث بالخلفية
 // • صور الأسطر والصفحات: تُخزّن عند أول عرض (cache-first)
 // • الصوت (سيرفر الأوقاف): يمرّ مباشرة دون تخزين — ملفات كبيرة وطلبات Range
-const V = 'wirdi-v24';
+const V = 'wirdi-v25';
 const SHELL = [
   './', './index.html', './css/style.css',
   './js/app.js', './js/mushaf.js', './js/wqaf.js', './js/wqaf-lib.js', './js/sync.js', './js/store.js', './js/srs.js', './js/audio.js',
@@ -28,6 +28,8 @@ self.addEventListener('fetch', (e) => {
 
   // الصوت: بلا تدخل
   if (url.hostname.endsWith('awqaf.gov.ly') || req.headers.has('range')) return;
+  // الصوت عبر الموقع (للصدى) ودالة Gemini: بلا تخزين
+  if (url.origin === location.origin && /\/(aud|api)\//.test(url.pathname)) return;
 
   // خطوط وبيانات المصحف من mushaf.wqaf.ly: الخطوط cache-first والـ JSON stale-while-revalidate
   if (url.hostname === 'mushaf.wqaf.ly') {

@@ -222,12 +222,10 @@
       </div>
 
       <div class="card surface">
-        <div class="card-title"><h2>✨ المخطط الذكي (Gemini)</h2><span class="meta">قريباً</span></div>
-        <p class="note" style="margin-top:0">سيقرأ سجلّ إنجازك وتقييماتك (متقن / يحتاج تثبيت) ويقترح تعديل الكميات. جدولة المراجعة نفسها تعمل محلياً الآن دون إنترنت.</p>
-        <div class="field">
-          <label>مفتاح Gemini API (يُحفظ على جهازك فقط)</label>
-          <input class="inp" id="gKey" type="password" placeholder="AIza…" autocomplete="off" dir="ltr">
-        </div>
+        <div class="card-title"><h2>✨ المخطط الذكي (Gemini)</h2><span class="meta" id="aiBadge">يعمل أونلاين</span></div>
+        <p class="note" style="margin-top:0">يقرأ ملخّص إنجازك وتقييماتك (دون أي بيانات شخصية) ويقترح نصيحة وكمية مناسبة. الاقتراح لا يُطبَّق إلا بضغطك، وحدود الآيات تبقى من المصحف دائماً. المفتاح محفوظ سرّاً على الخادم لا في التطبيق.</p>
+        <div class="tools"><button class="btn" id="aiAsk">✨ اقترح لي</button></div>
+        <div id="aiOut" class="ai-out hidden"></div>
         <div class="tools">
           <button class="btn" id="exportBtn">⬇️ تصدير السجل</button>
           <button class="btn" id="importBtn">⬆️ استيراد</button>
@@ -268,6 +266,8 @@
   </div>
   <div class="prd">
     <label class="rchip">🎙<select data-p="reader" aria-label="القارئ"></select></label>
+    <button class="pmore-btn echo-btn" data-p="echo" aria-label="الصدى" title="صدى الصوت (تشغيل/إيقاف)">🕌 صدى</button>
+    <label class="echo-amt hidden" title="قوة الصدى"><input type="range" min="5" max="100" step="5" value="40" data-p="echoAmt" aria-label="قوة الصدى"><b data-p="echoV">40%</b></label>
     <button class="pmore-btn" data-p="more" aria-label="ضبط بداية ونهاية المقطع">ضبط المقطع</button>
     <input type="file" accept="audio/*" data-p="file" class="hidden">
   </div>

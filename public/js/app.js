@@ -331,6 +331,64 @@ function farState(date) {
   return { parts: mergeUnits(chunk).map((item) => ({ role: 'far', item })), next, cycle, pct: Math.round((i0 / pool.length) * 100), juz: ready + 1, lines: n };
 }
 
+/* ======================= تحميل مسبق لصور الآيات (سرعة الجلب) =======================
+   بعد رسم الورد تُجلب صور كل صفحات مهام اليوم بهدوء في الخلفية (أولوية منخفضة، وقت الفراغ)،
+   وفي القارئ الصفحتان المجاورتان؛ فيظهر المصحف فوراً عند التبديل. الـ Service Worker يحفظها للأوفلاين. */
+const PREF = new Set(), PQ = [];
+let prefBusy = false;
+function prefetchPages(pages) {
+  const night = st.settings.paper === 'night';
+  for (const p of pages) for (const u of M.pageImgs(p, night)) if (!PREF.has(u)) { PREF.add(u); PQ.push(u); }
+  if (!prefBusy) prefStep();
+}
+function prefStep() {
+  if (!PQ.length) { prefBusy = false; return; }
+  prefBusy = true;
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 120));
+  idle(() => {
+    const batch = PQ.splice(0, 6);
+    let left = batch.length;
+    for (const u of batch) {
+      const im = new Image(); im.decoding = 'async'; try { im.fetchPriority = 'low'; } catch (e) { /* */ }
+      im.onload = im.onerror = () => { if (--left === 0) prefStep(); };
+      im.src = u;
+    }
+  });
+}
+const itemPages = (it) => { const a = Math.floor(it.from / 15) + 1, b = Math.floor(it.to / 15) + 1, r = []; for (let p = a; p <= b && r.length < 12; p++) r.push(p); return r; };
+
+/* ======================= المخطط الذكي (Gemini عبر دالة خادم /api/gemini) =======================
+   يُرسل ملخّص أرقام فقط (لا أسماء ولا بريد). الردّ اقتراح يُتحقَّق منه محلياً، ولا يُطبَّق إلا بضغط المستخدم. */
+function aiSummary() {
+  const days = Object.keys(st.log).sort().slice(-21);
+  const r = st.ratings.slice(-60), good = r.filter((x) => x.q === 'good').length;
+  const mins = days.map((d) => Math.round((st.time?.[d] || 0) / 60));
+  return {
+    linesPerDay: st.settings.linesPerDay, streak: streak(), daysLogged: days.length,
+    daysDone: days.filter((d) => st.log[d]?.done).length, ratingsRecent: r.length, ratedGood: good, ratedWeak: r.length - good,
+    minutesLast21: mins, memorizedSegments: st.segments.length,
+    tracks: Object.fromEntries(Object.entries(st.settings.tracks || {}).map(([k, t]) => [k, { on: !!t.on, lines: t.lines }])),
+    position: M.describePos(st.cursor),
+  };
+}
+async function aiAsk() {
+  const out = $('#aiOut'), btn = $('#aiAsk');
+  out.classList.remove('hidden'); out.textContent = '… يفكّر'; btn.disabled = true;
+  try {
+    const res = await fetch('api/gemini', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: aiSummary() }) });
+    const j = await res.json();
+    if (!res.ok || j.error) throw new Error(j.error || res.status);
+    const n = Number.isInteger(j.linesPerDay) && j.linesPerDay >= 3 && j.linesPerDay <= 6 && j.linesPerDay !== st.settings.linesPerDay ? j.linesPerDay : null;
+    out.innerHTML = `<p>${esc(j.advice || '')}</p>` + (n ? `<button class="btn" id="aiApply">تطبيق: ${n} أسطر يومياً</button>` : '');
+    if (n) $('#aiApply').onclick = () => { st.settings.linesPerDay = n; persist(); renderAll(); renderPlan(); toast(`صار الحفظ اليومي ${n} أسطر`); out.querySelector('#aiApply').remove(); };
+  } catch (e) {
+    out.textContent = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+      ? 'المخطط الذكي يعمل على النسخة المنشورة فقط (المفتاح محفوظ على خادم Netlify).'
+      : 'تعذّر الوصول للمخطط الذكي الآن — تحقّق من الإنترنت وحاول لاحقاً.';
+  } finally { btn.disabled = false; }
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 /** عناصر اليوم الخمسة — لكل مسار قائمة أجزاء (تأكيد/تخفيف/جديد…)، والمعروض جزء واحد منها */
 function dayItems(date) {
   const lg = st.log[date] || { rated: {} };
@@ -402,6 +460,7 @@ function renderWird() {
   actbar(null);
   const card = $('#wirdCard');
   const date = viewDate(), D = dayItems(date), { lg, w, near, tr, far, parts, items, rated, locked } = D;
+  setTimeout(() => { try { prefetchPages([...new Set(Object.values(parts).flat().filter((x) => x && x.item && x.item.from != null).flatMap((x) => itemPages(x.item)))]); } catch (e) { /* */ } }, 400);
   $('#wirdTitle').textContent = ahead ? 'ورد الغد (مبكراً)' : 'ورد اليوم';
 
   if (st.cursor == null && !st.segments.length) {
@@ -898,7 +957,6 @@ function renderPlan() {
   $$('#sDir button').forEach((b) => b.classList.toggle('on', +b.dataset.v === (s.reverse ? 1 : 0)));
   $$('#sPaper button').forEach((b) => b.classList.toggle('on', b.dataset.v === s.paper));
   $$('#sReader button').forEach((b) => b.classList.toggle('on', b.dataset.v === (player?.reader || s.reader || 'qaryou')));
-  if (document.activeElement !== $('#gKey')) $('#gKey').value = s.geminiKey || '';
   renderSyncBox();
 }
 
@@ -946,7 +1004,7 @@ function initPlan() {
   $('#sReader').innerHTML = READERS.filter((r) => r.id !== 'local').map((r) => `<button data-v="${r.id}">${r.name}</button>`).join('');
   $$('#sReader button').forEach((b) => (b.onclick = () => { player.useReader(b.dataset.v); renderPlan(); toast('🎙 القارئ: ' + b.textContent); }));
   $$('#sPaper button').forEach((b) => (b.onclick = () => { st.settings.paper = b.dataset.v; persist(); renderAll(); preview(); }));
-  $('#gKey').onchange = (e) => { st.settings.geminiKey = e.target.value.trim(); persist(); toast('حُفظ المفتاح على جهازك'); };
+  $('#aiAsk').onclick = aiAsk;
 
   const creds = () => [$('#syncEmail').value.trim(), $('#syncPass').value];
   $('#syncInBtn').onclick = async () => {
@@ -1284,6 +1342,7 @@ function renderReader() {
   $('#rPg').textContent = `${sName(surahOnPage(RD.p))} · ${RD.p}`;
   $('#rNext').disabled = RD.p >= 612; $('#rPrev').disabled = RD.p <= 1;
   rPlayDraw(); fillReaderPage(RD.p);
+  prefetchPages([RD.p + 1, RD.p - 1, RD.p + 2].filter((p) => p >= 1 && p <= 612));
 }
 function rPlayDraw() { $('#rPlay').textContent = RD.playing && !player.a.paused ? '❚❚' : '▶'; }
 function readerPage(d) {
@@ -1443,6 +1502,7 @@ async function boot() {
     setAB: (k, v) => { if (!k) return; if (v) st.ab[k] = v; else delete st.ab[k]; persist(); },
     onSpeed: (v) => { st.settings.speed = v; persist(); },
     onReader: (id) => { st.settings.reader = id; persist(); },
+    onEcho: (e) => { st.settings.echo = e; persist(); },
     onMini: (v) => { st.settings.playerMini = v; persist(); },
     lengths: (s) => M.ayahLengths(s),
     ayatCount: (s) => M.surah(s).ayat,
@@ -1453,6 +1513,7 @@ async function boot() {
   });
   player.setSpeed(st.settings.speed);
   player.setReader(st.settings.reader);
+  if (st.settings.echo) player.setEcho(st.settings.echo.on, st.settings.echo.amt);   // يُبنى الصدى فعلياً مع أول تشغيل
   player.setMini(!!st.settings.playerMini);
 
   // الوضع المحفوظ (أو تفضيل النظام) يُطبَّق قبل أول رسم؛ ورق المصحف يتبعه

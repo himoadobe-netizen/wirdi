@@ -1,0 +1,3 @@
+# الصوت عبر نفس الموقع (لازم للصدى: السيرفرات الأصلية بلا CORS) — يُستعمل فقط عند تفعيل الصدى
+/aud/awqaf/*  https://mushaf.awqaf.gov.ly/quran-audio/:splat  200
+/aud/mq/*     https://audio.mushaf-qaloon.com/:splat          200
