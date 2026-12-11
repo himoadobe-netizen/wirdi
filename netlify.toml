@@ -1,0 +1,6 @@
+# نشر تلقائي من GitHub (himoadobe-netizen/wirdi، فرع main) — لا خطوة بناء: الموقع ملفات ثابتة في public/
+# الحماية (تسجيل الدخول بحساب Netlify) إعداد في لوحة الموقع وليست هنا — لا تُغيَّر إلا بموافقة المستخدم.
+[build]
+  publish = "public"
+  command = "echo static"
+  functions = "netlify/functions"
