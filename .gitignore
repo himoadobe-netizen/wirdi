@@ -19,3 +19,5 @@ Thumbs.db
 
 # Local Netlify folder
 .netlify
+
+tools/.cache_wqaf/

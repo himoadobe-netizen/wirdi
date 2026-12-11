@@ -445,6 +445,40 @@ function renderTiles(D, done) {
   $('#qFocus').onclick = () => { closeDrawer(); openFocus(); };
 }
 
+/* ---- v29: المتشابهات (الموسوعة القرآنية quranpedia.net، محوَّلة إلى عدّ قالون — tools/build_mutashabihat.py) ---- */
+let MUT = null;
+const loadMut = () => (MUT ||= fetch('data/mutashabihat.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const mutPlace = ([s, a0, a1]) => `${sName(s)} ${a0 === a1 ? a0 : a0 + '–' + a1}`;
+async function fillMut(item) {
+  const d = await loadMut(), slot = $('#mutSlot');
+  if (!d || !slot) return;
+  const ids = new Set();
+  for (let a = item.a0; a <= item.a1; a++) (d.by[`${item.s}:${a}`] || []).forEach((k) => ids.add(k));
+  if (!ids.size) { slot.innerHTML = ''; return; }
+  slot.innerHTML = `<button class="btn mutbtn" id="tMut">🔀 متشابهات في وردك <b>${ids.size}</b></button>`;
+  $('#tMut').onclick = () => openMut(item, [...ids]);
+}
+function openMut(item, ids) {
+  loadMut().then((D) => {
+    const inW = ([s, a0, a1]) => s === item.s && a1 >= item.a0 && a0 <= item.a1;
+    $('#mutList').innerHTML = ids.map((k) => {
+      const n = D.notes[k];
+      return `<li><p>${esc(n.t)}</p><div class="mplaces">${n.p.map((pl) => `<button class="mpl ${inW(pl) ? 'here' : ''}" data-ms="${pl[0]}" data-ma="${pl[1]}" title="افتح في المصحف">${inW(pl) ? '📍 ' : ''}${mutPlace(pl)}</button>`).join('')}</div></li>`;
+    }).join('');
+    $('#mutT').textContent = `متشابهات ${M.label(item)}`;
+    $('#mutDlg').classList.remove('hidden');
+  });
+}
+function initMut() {
+  const close = () => $('#mutDlg').classList.add('hidden');
+  $('#mutOk').onclick = close;
+  $('#mutDlg').onclick = (e) => {
+    if (e.target.id === 'mutDlg') return close();
+    const b = e.target.closest('[data-ms]'); if (!b) return;
+    close(); openReader(M.pos(M.ayahStart(+b.dataset.ms, +b.dataset.ma).i).p);
+  };
+}
+
 /** الشريط السفلي (جوال): يعكس أزرار البطاقة الجانبية، ويختفي حين لا توجد مهمة قابلة للتقييم */
 function actbar(o) {
   const b = $('#actbar'); if (!b) return;
@@ -580,6 +614,7 @@ function renderWird() {
         <button class="btn ${st.settings.fullPage !== false ? 'on' : ''}" id="tFull" title="إظهار/إخفاء باقي آيات الصفحة">📄 باقي الصفحة</button>
         <button class="btn ink" id="tFocus">◎ التركيز</button>
       </div>
+      ${item ? '<div id="mutSlot"></div>' : ''}
       ${(curTab === 'new' || part?.role === 'new') && item ? extraHTML(item) : ''}`}
       ${item && !isLocked ? `<div class="rate-label">${curTab === 'near' ? 'هل أتقنت تسميع ما سبق؟' : P.length > 1 ? 'قيّم ورد هذا المسار كاملاً:' : 'قيّم هذا المقطع:'}</div>
       <div class="tools rate">
@@ -590,6 +625,7 @@ function renderWird() {
         : nextK ? `<button class="skip" id="skipNext">تخطٍّ إلى: ${KIND[nextK].t} ←</button>` : ''}
     </aside>`;
   $('#kindBtn').onclick = openDrawer;
+  if (item && !isLocked) fillMut(item);
   actbar(item && !isLocked ? { good: `✓ متقن${todoLeft.filter((k) => k !== curTab).length ? ' ← التالي' : ' — أتمّ اليوم'}` } : null);
   $$('[data-gt]', card).forEach((b) => (b.onclick = () => { const k = b.dataset.gt; if (k === curTab) return; curTab = k; tasmee = k === 'near' && !rated.near; renderWird(); }));
 
@@ -1524,6 +1560,7 @@ async function boot() {
   $$('#modules [data-mod]').forEach((b) => (b.onclick = () => switchTab(b.dataset.mod)));
   $('#hStats').onclick = () => switchTab('stats');
   $('#menuBtn').onclick = openDrawer;
+  initMut();
   $('#abPlay').onclick = () => player.toggle();
   $('#abGood').onclick = () => $('#wirdCard [data-rate=good]')?.click();
   $('#abWeak').onclick = () => $('#wirdCard [data-rate=weak]')?.click();
