@@ -606,7 +606,17 @@ function renderWird0() {
   const nextK = TABS.slice(TABS.indexOf(curTab) + 1).find((k) => todoLeft.includes(k)) || todoLeft.find((k) => k !== curTab);
   const lockHTML = `<div class="lockbox"><div class="big">🔒</div><b>سمّع ورد الأمس أولاً</b><p>ثبّت ${near ? near.map((x) => short(x.item)).join('، ') : ''} غيباً، ثم قيّمه ليُفتح حفظ اليوم.</p>
         <div class="tools"><button class="btn on" id="goNear">◉ إلى تسميع الأمس</button><button class="btn" id="skipLock">فتح الآن</button></div></div>`;
+  const nT = TABS.filter((k) => items[k]).length, iT = TABS.filter((k) => items[k]).indexOf(curTab) + 1;
+  const strip = `<div class="tstrip">
+      <button class="ts-main" id="tsMain" aria-label="تفاصيل المهمة وتغييرها">
+        <span class="ts-dot k-${curTab}"><i></i></span>
+        <span class="ts-txt"><b>${KIND[curTab].t}${r ? ` <em class="ts-r ${r}">${r === 'good' ? '✓' : '↻'}</em>` : ''}</b><small>${item ? M.label(item) : ''}${tasmee ? ' · النص مخفي — المس آية لكشفها' : ''}</small></span>
+        <span class="ts-n">${iT}/${nT}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      ${isLocked || !item ? '' : `<button class="ts-eye ${tasmee ? 'on' : ''}" id="tsEye" aria-label="${tasmee ? 'إظهار النص' : 'إخفاء النص للتسميع'}">${tasmee ? '🙈' : '👁'}</button>`}
+    </div>`;
   card.innerHTML = `<div class="wmain">
+      ${strip}
       ${isLocked ? lockHTML : `${paperHTML(item, { tasmee, id: 'paper' })}
       ${tasmee ? '<div class="tasmee-hint">النص مخفي للتسميع — المس أي آية لكشفها</div>' : ''}
       <div id="pslot"></div>`}
@@ -634,6 +644,8 @@ function renderWird0() {
         : nextK ? `<button class="skip" id="skipNext">تخطٍّ إلى: ${KIND[nextK].t} ←</button>` : ''}
     </aside>`;
   $('#kindBtn').onclick = openDrawer;
+  $('#tsMain').onclick = openDrawer;
+  $('#tsEye') && ($('#tsEye').onclick = () => $('#tTasmee')?.click());
   if (item && !isLocked) fillMut(item);
   actbar(item && !isLocked ? { good: `✓ متقن${todoLeft.filter((k) => k !== curTab).length ? ' ← التالي' : ' — أتمّ اليوم'}` } : null);
   $$('[data-gt]', card).forEach((b) => (b.onclick = () => { const k = b.dataset.gt; if (k === curTab) return; curTab = k; tasmee = k === 'near' && !rated.near; renderWird(); }));

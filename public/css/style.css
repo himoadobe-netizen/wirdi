@@ -1029,3 +1029,35 @@ body.focus-open .bnav,body.wiz-open .bnav,body.dr-on .bnav{display:none}
 .dr-task{margin-top:6px}
 .dr-task .wside{position:static;padding:12px;border-radius:18px;box-shadow:none}
 @media (max-width:999px){ #wirdCard{gap:0} }
+
+/* ======================= v33: جولة استخدام — ترتيب احترافي ======================= */
+/* شريط المهمة فوق المصحف (جوال فقط؛ على الكمبيوتر البطاقة الجانبية ظاهرة) */
+.tstrip{display:flex;gap:8px;margin-bottom:10px}
+.ts-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:16px;text-align:start;
+  background:var(--surface);border:1px solid var(--stroke);box-shadow:var(--shadow-sm);font:inherit;color:var(--text);cursor:pointer}
+.ts-dot{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft)}
+.ts-dot i{width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.ts-dot.k-near i{background:var(--teal)}.ts-dot.k-new i{background:var(--accent)}.ts-dot.k-asc i{background:var(--violet)}
+.ts-dot.k-desc i{background:var(--blue)}.ts-dot.k-far i{background:var(--warn)}
+.ts-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.ts-txt b{font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
+.ts-txt small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-r{font-style:normal;font-size:11px;padding:0 7px;border-radius:99px}
+.ts-r.good{background:var(--good-soft);color:var(--good)}.ts-r.weak{background:var(--warn-soft);color:var(--warn)}
+.ts-n{flex:none;display:flex;align-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--accent-2);
+  background:var(--accent-soft);padding:4px 6px 4px 9px;border-radius:99px}
+[data-theme=dark] .ts-n{color:var(--gold-hi)}
+.ts-n svg{width:14px;height:14px}
+.ts-eye{flex:none;width:48px;border-radius:16px;background:var(--surface);border:1px solid var(--stroke);font-size:19px;cursor:pointer;box-shadow:var(--shadow-sm)}
+.ts-eye.on{background:var(--navy);border-color:var(--navy)}
+.ts-main:active,.ts-eye:active{transform:scale(.97)}
+.wmain>.tasmee-hint{display:none}
+@media (min-width:1000px){ .tstrip{display:none} .wmain>.tasmee-hint{display:block} }
+
+/* القائمة بلا تكرار: مسارات الورد في البطاقة، والإحصائيات/الخطة في الشريط السفلي */
+.dr-dup{display:none!important}
+@media (min-width:1000px){ .dr-mods .mod.dr-dup{display:flex!important} }
+
+/* الإحصائيات والخطة: الهيدر الكحلي ظاهر في كل الصفحات، و«رجوع» غير لازم مع الشريط السفلي */
+body[data-tab=stats] .shell-top,body[data-tab=plan] .shell-top{display:block}
+@media (max-width:999px){ [data-back]{display:none!important} }

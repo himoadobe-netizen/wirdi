@@ -21,3 +21,5 @@ Thumbs.db
 .netlify
 
 tools/.cache_wqaf/
+tools/out/
+tools/.cache_fonts/

@@ -1,9 +1,8 @@
 name: Deploy to Netlify (wirdi-himo)
 
 # نشر تلقائي: كل رفع إلى main ← الموقع wirdi-himo.netlify.app (مجلد public + دالة Gemini).
-# الحماية: قرار المستخدم «أغلقه» — الموقع لا يُفتح إلا لحساب Netlify صاحبه (sso_login_context=all).
-# لذلك نثبّت الحماية بعد كل نشر ونتحقق أن الزائر غير المسجّل يُرفض (401)، وإلا يفشل التشغيل.
-# لا تغيّر ذلك دون موافقة صريحة من المستخدم (CLAUDE.md).
+# العرض: قرار المستخدم (2026-12-11) «خليها ديما ميك ببلش» — الموقع عام دائماً، وكل رفع إلى main يظهر فيه مباشرة.
+# لذلك نلغي حماية تسجيل الدخول بعد كل نشر ونتحقق أن الصفحة تفتح (200)، وإلا يفشل التشغيل.
 on:
   push:
     branches: [main]
@@ -36,13 +35,14 @@ jobs:
           --dir public --functions netlify/functions
           --site "$NETLIFY_SITE_ID"
           --message "gh ${GITHUB_SHA::8}: ${{ github.event.head_commit.message && 'push' || 'manual' }}"
-      - name: Keep the site private (Netlify login only)
+      - name: Keep the site public (user decision)
         run: |
           curl -sf -X PATCH "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID" \
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H "Content-Type: application/json" \
-            -d '{"sso_login":true,"sso_login_context":"all"}' -o /dev/null
-      - name: Verify protection (expect 401)
+            -d '{"sso_login":false}' -o /dev/null
+      - name: Verify the site opens (expect 200)
         run: |
+          sleep 5
           code=$(curl -s -o /dev/null -w "%{http_code}" https://wirdi-himo.netlify.app/index.html)
           echo "index.html -> $code"
-          test "$code" = "401"
+          test "$code" = "200"

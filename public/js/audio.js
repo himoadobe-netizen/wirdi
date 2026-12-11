@@ -219,7 +219,7 @@ export class Player {
     this.clearAyah();
     const newSurah = this.s !== item.s;
     this.item = { s: item.s, a0: item.a0, a1: item.a1 }; this.key = key; this.s = item.s; this.title = title;
-    this.rng = null; this.fresh = true;
+    this.rng = null; this.fresh = true; this.fade(1);
     if (newSurah) {
       this.tm = null; this.approx = false;
       const u = this.src(item.s);
@@ -299,9 +299,11 @@ export class Player {
     const src = ctx.createMediaElementSource(a);
     const dry = ctx.createGain(), wet = ctx.createGain(), conv = ctx.createConvolver(), pre = ctx.createDelay(0.2);
     conv.buffer = impulse(ctx); pre.delayTime.value = 0.025; wet.gain.value = 0;
-    src.connect(dry).connect(ctx.destination);
-    src.connect(pre).connect(conv).connect(wet).connect(ctx.destination);
-    this.fx = { ctx, wet, dry };
+    const out = ctx.createGain();                       // v32: مخرج رئيسي — للخفوت الناعم في الآيفون (حيث volume لا يعمل)
+    out.connect(ctx.destination);
+    src.connect(dry).connect(out);
+    src.connect(pre).connect(conv).connect(wet).connect(out);
+    this.fx = { ctx, wet, dry, out };
     // الملف الحالي (إن كان من سيرفر خارجي) يُعاد فتحه عبر الموقع من نفس الموضع
     const nu = viaProxy(cur);
     if (cur && nu !== cur) {
@@ -327,14 +329,24 @@ export class Player {
   playFromStart() { this.fresh = true; this.play(); }
 
   /** متابعة الوقت (rAF + timeupdate): عند نهاية آخر آية يعود فوراً لأول آية ما دام التكرار مفعّلاً، ولا يخرج عن المقطع */
+  /** v32: خفوت ناعم — يرتفع الصوت خلال 0.15ث في أول المقطع وينخفض في آخر 0.25ث، فلا يُسمع قطع حادّ
+   * عند آية وصلها القارئ بما بعدها. (volume في أغلب المتصفحات؛ مخرج Web Audio إن كان مبنياً للصدى — ومنه الآيفون) */
+  fade(f) {
+    f = Math.max(0, Math.min(1, f));
+    if (Math.abs(f - (this._f ?? 1)) < 0.02) return;
+    this._f = f;
+    if (this.fx && this.fx.out) this.fx.out.gain.setTargetAtTime(f, this.fx.ctx.currentTime, 0.015);
+    else try { this.a.volume = f; } catch (e) { /* */ }
+  }
   step() {
     const a = this.a, r = this.rng;
     if (r && !a.paused && !a.seeking) {
       const t = a.currentTime;
+      this.fade(Math.min((r.re - t) / 0.25, (t - r.rs + 0.02) / 0.15, 1));
       if (t >= r.re - 0.03) {
         if (this.onEnd && this.onEnd() !== false) return this.renderTime();
         a.currentTime = r.rs;
-        if (!this.loop) a.pause();
+        if (!this.loop) { a.pause(); this.fade(1); }
       } else if (t < r.rs - 0.6) a.currentTime = r.rs;      // قبل المقطع (موضع عالق) ← أوله
     }
     this.renderTime();
