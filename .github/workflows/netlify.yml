@@ -1,0 +1,48 @@
+name: Deploy to Netlify (wirdi-himo)
+
+# نشر تلقائي: كل رفع إلى main ← الموقع wirdi-himo.netlify.app (مجلد public + دالة Gemini).
+# الحماية: قرار المستخدم «أغلقه» — الموقع لا يُفتح إلا لحساب Netlify صاحبه (sso_login_context=all).
+# لذلك نثبّت الحماية بعد كل نشر ونتحقق أن الزائر غير المسجّل يُرفض (401)، وإلا يفشل التشغيل.
+# لا تغيّر ذلك دون موافقة صريحة من المستخدم (CLAUDE.md).
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'PROJECT_MAP.md'
+      - 'CLAUDE.md'
+      - 'tools/**'
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: e34f7b44-9dc4-4734-9ac6-f2c97cea8f79   # wirdi-himo (ليس سراً)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Netlify CLI
+        run: npm i -g netlify-cli@latest
+      - name: Deploy (production)
+        run: >
+          netlify deploy --prod --no-build
+          --dir public --functions netlify/functions
+          --site "$NETLIFY_SITE_ID"
+          --message "gh ${GITHUB_SHA::8}: ${{ github.event.head_commit.message && 'push' || 'manual' }}"
+      - name: Keep the site private (Netlify login only)
+        run: |
+          curl -sf -X PATCH "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID" \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H "Content-Type: application/json" \
+            -d '{"sso_login":true,"sso_login_context":"all"}' -o /dev/null
+      - name: Verify protection (expect 401)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://wirdi-himo.netlify.app/index.html)
+          echo "index.html -> $code"
+          test "$code" = "401"
