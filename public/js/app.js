@@ -394,7 +394,7 @@ function dayItems(date) {
   const lg = st.log[date] || { rated: {} };
   const ex = lg.extra || {};              // زيادة اليوم: آخر آية لكل مسار {new, asc, desc}
   const cr = st.carry?.[date] || {};      // الترحيل المرن: أسطر إضافية من أيام فائتة
-  const w = st.cursor == null ? null : M.extendTo(M.buildWird(st.cursor, st.settings.linesPerDay + (cr.new || 0)), ex.new);
+  const w = st.cursor == null ? null : M.extendTo(M.buildWird(st.cursor, st.settings.linesPerDay + (cr.new || 0), true), ex.new);
   const parts = { new: w ? [{ role: 'new', item: w }] : [] };
   parts.near = st.settings.nearReview ? cumulParts(nearHist(date), 0) : [];
   const tr = {};
@@ -544,6 +544,7 @@ function renderWird() {
       if (w.longAyah) badges += `<span class="badge smart">✨ آية طويلة: أُكملت حتى نهايتها (${w.lines.length} أسطر)</span>`;
       else if (w.extra > 0) badges += `<span class="badge smart">✨ وقف ذكي: +${w.extra} ${w.extra === 1 ? 'سطر' : 'أسطر'} حتى لا تنقطع الآية ${w.a1}</span>`;
       else if (w.midStop) badges += `<span class="badge smart">✨ وقف ذكي عند نهاية الآية ${w.a1} وسط السطر</span>`;
+      if (w.thumn) badges += `<span class="badge block">۞ الثمن ${w.thumn.n} · ${w.thumn.ends ? (w.thumn.parts > 1 ? 'المقطع الأخير منه' : 'كاملاً') : `مقطع ${w.thumn.part} من ${w.thumn.parts}`}</span>`;
       if (w.short) badges += `<span class="badge end">🏁 خاتمة السورة</span>`;
       badges += plusBadge(w);
     } else {
@@ -909,7 +910,7 @@ function renderWizard() {
       const p = +$('#wP').value, l = +$('#wL').value;
       const c = p >= 1 && p <= 612 ? M.ayahAtLine(M.idx(p, l >= 1 && l <= 15 ? l : 1)) : { s: +sel.value, a: +ay.value };
       if (c) wz.c = c;
-      $('#wPrev').innerHTML = c ? paperHTML(M.buildWird(c, 2)) + `<div class="note">${M.describePos(c)}</div>` : '<div class="note">موضع غير صالح</div>';
+      $('#wPrev').innerHTML = c ? paperHTML(M.buildWird(c, 2, true)) + `<div class="note">${M.describePos(c)}</div>` : '<div class="note">موضع غير صالح</div>';
     };
     sel.onchange = () => { fill(); $('#wP').value = ''; prev(); };
     ay.onchange = () => { $('#wP').value = ''; prev(); };
@@ -977,7 +978,7 @@ function initPlan() {
   const preview = () => {
     const c = target();
     if (!c) { $('#pPreview').outerHTML = paperHTML(null, { id: 'pPreview', empty: 'موضع غير صالح' }); return; }
-    const w = M.buildWird(c, 2);
+    const w = M.buildWird(c, 2, true);
     $('#pPreview').outerHTML = paperHTML(w, { id: 'pPreview' });
     fillPaper($('#pPreview'), w, false);
   };

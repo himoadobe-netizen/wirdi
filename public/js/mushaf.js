@@ -11,17 +11,35 @@ export const LPP = 15;
 export const IMG_W = 1120;
 let D = null;
 const END = new Map();     // "s:a" → { i: سطر العلامة, x: موضعها, clean: هل هي آخر ما في السطر }
+let TH = null;             // بدايات الأثمان [[سورة, آية], …] ×480 — من data/athman.json (tools/build_athman.py)
 
 export async function loadMushaf() {
   if (D) return D;
   const r = await fetch('data/mushaf.json');
   if (!r.ok) throw new Error('تعذّر تحميل بيانات المصحف');
   D = await r.json();
+  try { const t = await fetch('data/athman.json'); if (t.ok) TH = (await t.json()).athman; } catch (e) { TH = null; }
   D.lines.forEach((r, i) => {
     if (r[0] !== 3) return;
     r[5].forEach((x, j) => END.set(`${r[1]}:${r[2] + j}`, { i, x, clean: r[4] === 1 && j === r[5].length - 1 }));
   });
   return D;
+}
+
+const cmpSA = (a, b) => (a[0] - b[0]) || (a[1] - b[1]);
+/** رقم الثمن الذي تقع فيه الآية (1–480)، أو 0 إن لم تتوفر البيانات */
+export function thumnOf(s, a) {
+  if (!TH) return 0;
+  let lo = 0, hi = TH.length - 1, k = 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (cmpSA(TH[m], [s, a]) <= 0) { k = m; lo = m + 1; } else hi = m - 1; }
+  return k + 1;
+}
+export const thumnStart = (t) => (TH && TH[t - 1] ? { s: TH[t - 1][0], a: TH[t - 1][1] } : null);
+/** آخر آية مسموحة في ورد يبدأ من (s,a): قبل بداية الثمن التالي مباشرة، ولا تتجاوز آخر السورة */
+function thumnLimit(s, a) {
+  const N = surah(s).ayat, t = thumnOf(s, a);
+  const nx = t && TH[t] ? TH[t] : null;
+  return nx && nx[0] === s ? Math.min(N, nx[1] - 1) : N;
 }
 
 export const idx = (p, l) => (p - 1) * LPP + (l - 1);
@@ -96,33 +114,73 @@ export function buildRange(s, a0, a1) {
  * يختار نهاية الآية الأقرب لعدد الأسطر المستهدف — يُفضّل إكمال السطر حتى نهاية آية (حتى سطرين إضافيين)،
  * وإلا توقّف عند نهاية آية وسط السطر، ولا يقطع آية أبداً. لا يتجاوز نهاية السورة.
  */
-export function buildWird(cursor, n) {
+/** أفضل نهاية آية لمقطع يبدأ من (s,a) ولا يتجاوز lim، قريب من tgt سطراً، مع الوقف الذكي */
+function bestEnd(s, a, lim, tgt) {
+  const st = ayahStart(s, a);
+  let best = null;
+  for (let b = a; b <= lim; b++) {
+    const en = ayahEnd(s, b);
+    const touched = textBetween(st.i, en.i).length;
+    if (touched > tgt + 3 && best) break;
+    const mid = !en.clean;
+    const eff = touched - (mid ? 0.5 : 0) - (st.cut != null ? 0.5 : 0);
+    const cost = Math.abs(eff - tgt) + (mid ? 0.6 : 0) + (eff < tgt ? 0.15 : 0);
+    if (!best || cost < best.cost) best = { b, cost, touched, mid };
+    if (touched > tgt + 3) break;           // آية طويلة: أول نهاية بعد الحد
+  }
+  return best;
+}
+/** شرائح الثمن داخل السورة: [[a0,a1], …] — تقسيم ثابت من بداية الثمن، أطوال متقاربة حول n سطراً */
+const SL = new Map();
+export function thumnSlices(s, a, n) {
+  const t = thumnOf(s, a), t0 = thumnStart(t);
+  const from = t0.s === s ? t0.a : 1, lim = thumnLimit(s, a);
+  const key = `${s}:${from}:${n}`;
+  if (SL.has(key)) return SL.get(key);
+  const total = textBetween(ayahStart(s, from).i, ayahEnd(s, lim).i).length;
+  const k = Math.max(1, Math.round(total / Math.max(1, n)));
+  const out = [];
+  let x = from;
+  while (x <= lim) {
+    const left = k - out.length;
+    if (left <= 1) { out.push([x, lim]); break; }
+    const rem = textBetween(ayahStart(s, x).i, ayahEnd(s, lim).i).length;
+    const e = bestEnd(s, x, lim, rem / left).b;
+    out.push([x, e]); x = e + 1;
+  }
+  const r = { t, slices: out };
+  SL.set(key, r);
+  return r;
+}
+
+export function buildWird(cursor, n, byThumn = false) {
   if (!cursor) return null;
   const { s } = cursor, S = surah(s);
   const a = Math.min(cursor.a, S.ayat);
   const st = ayahStart(s, a);
-  let best = null;
-  for (let b = a; b <= S.ayat; b++) {
-    const en = ayahEnd(s, b);
-    const touched = textBetween(st.i, en.i).length;
-    if (touched > n + 3 && best) break;
-    const mid = !en.clean;
-    const eff = touched - (mid ? 0.5 : 0) - (st.cut != null ? 0.5 : 0);
-    const cost = Math.abs(eff - n) + (mid ? 0.6 : 0) + (eff < n ? 0.15 : 0);
-    if (!best || cost < best.cost) best = { b, cost, touched, mid };
-    if (touched > n + 3) break;           // آية طويلة: أول نهاية بعد الحد
-  }
-  const w = buildRange(s, a, best.b);
+  let end, th = null;
+  if (byThumn && TH) {
+    // v26: الثمن وحدة مستقلة — يبدأ الورد من بداية شريحة ولا يتجاوز آخر آية قبل الثمن التالي
+    const { t, slices } = thumnSlices(s, a, n);
+    let j = slices.findIndex(([x, y]) => a >= x && a <= y);
+    if (j < 0) j = 0;
+    const [x, y] = slices[j];
+    if (a === x) end = { b: y, mid: !ayahEnd(s, y).clean };
+    else end = bestEnd(s, a, y, n);                 // موضع يدوي وسط شريحة: نكمل حتى نهايتها على الأكثر
+    th = { n: t, part: j + 1, parts: slices.length, ends: end.b === thumnLimit(s, a) };
+  } else end = bestEnd(s, a, S.ayat, n);
+  const w = buildRange(s, a, end.b);
   const L = w.lines.length;
   return {
     ...w,
     target: n,
+    thumn: th,
     midStart: st.cut != null,
-    midStop: best.mid,
-    extra: !best.mid && L > n ? L - n : 0,
-    longAyah: best.b === a && L > n + 2,
-    short: best.b === S.ayat && L < n,
-    finishesSurah: best.b === S.ayat,
+    midStop: end.mid,
+    extra: !th && !end.mid && L > n ? L - n : 0,
+    longAyah: end.b === a && L > n + 2,
+    short: end.b === S.ayat && L < n,
+    finishesSurah: end.b === S.ayat,
   };
 }
 

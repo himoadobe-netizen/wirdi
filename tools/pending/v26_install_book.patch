@@ -1,0 +1,271 @@
+diff --git a/public/css/style.css b/public/css/style.css
+index d68d2e9d..e0f2c01c 100644
+--- a/public/css/style.css
++++ b/public/css/style.css
+@@ -908,3 +908,32 @@ body:not([data-tab=wird]) .actbar,body.focus-open .actbar,body.dr-on .actbar{dis
+ .echo-amt b { min-width: 34px; font-weight: 600; }
+ .ai-out { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft, rgba(0,0,0,.04)); line-height: 1.9; white-space: pre-line; }
+ .ai-out.hidden { display: none; }
++
++/* v26: التثبيت */
++.inst-btn{color:var(--accent-2)}
++[data-theme=dark] .inst-btn{color:var(--accent)}
++.inst-steps{text-align:start;margin:10px 18px 4px;padding:0;font-size:14px;line-height:2.1}
++.inst-steps b{font-weight:800}
++.ishare{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--blue-soft);color:var(--blue);font-weight:800}
++
++/* v26: المصحف كتاب — شريط علوي يظهر/يختفي بلمسة + فهرس */
++.reader .rtop{position:fixed;z-index:3;top:0;inset-inline:0;padding:calc(var(--sat,0px) + 8px) 10px 8px;
++  display:flex;align-items:center;gap:8px;background:var(--surface);border-bottom:1px solid var(--stroke);
++  box-shadow:var(--shadow);transform:translateY(-110%);transition:transform .22s ease}
++.reader.bars .rtop{transform:none}
++.reader .rhud{transition:opacity .2s,transform .22s}
++.reader:not(.bars) .rhud{opacity:0;pointer-events:none;transform:translateY(20px)}
++.reader:not(.bars) .fzc{opacity:0;pointer-events:none}
++.rtitle{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;padding:2px 6px;border-radius:12px}
++.rtitle b{font-size:15px;font-weight:800}
++.rtitle small{font-size:11.5px;color:var(--muted)}
++.rtitle:active{background:var(--accent-soft)}
++.reader .rnav{position:fixed;z-index:3;top:calc(var(--sat,0px) + 62px);inset-inline:10px;padding:12px;border-radius:18px;
++  background:var(--surface);border:1px solid var(--stroke);box-shadow:var(--shadow-lg);display:grid;gap:10px;max-width:520px;margin-inline:auto}
++.reader .rnav label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}
++.reader .rnav .pgo{display:flex;gap:6px}.reader .rnav .pgo .inp{flex:1}
++.reader .rnav .note{margin:0;font-size:12px;line-height:1.8}
++.reader.bars .fbody{padding-top:calc(var(--sat,0px) + 64px)}
++.reader .fbody{transition:padding .22s;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
++.logo-btn{border:0;cursor:pointer;padding:0}
++.logo-btn:active{transform:scale(.94)}
+diff --git a/public/index.html b/public/index.html
+index 07dde3ef..173225c5 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -38,7 +38,7 @@
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+       </button>
+       <div class="brand hbrand">
+-        <span class="logo sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></span>
++        <button class="logo sm logo-btn" id="bookBtn" aria-label="افتح المصحف كاملاً" title="المصحف كاملاً"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></button>
+         <div class="bt"><b>وِرْدي<em class="demo-tag hidden" id="demoTag">تجريبي</em></b><span class="hdate" id="dateLine"></span></div>
+       </div>
+       <button class="hstats" id="hStats" aria-label="الإحصائيات" title="الإحصائيات">
+@@ -47,6 +47,9 @@
+         <span class="hs hs-t" title="وقت الحفظ اليوم">⏱<b id="todayMin">0</b><small>د</small></span>
+       </button>
+       <div class="top-act">
++        <button class="icon-btn inst-btn hidden" id="instBtn" aria-label="تثبيت التطبيق" title="تثبيت التطبيق على الجهاز">
++          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
++        </button>
+         <button class="icon-btn" id="themeBtn" aria-label="الوضع النهاري/الليلي" title="الوضع النهاري/الليلي">
+           <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+           <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+@@ -82,6 +85,7 @@
+           <button class="mod" data-go="stats"><span class="mi">📊</span>إحصائياتي</button>
+           <button class="mod" data-go="plan"><span class="mi">⚙️</span>الخطة والإعدادات</button>
+           <button class="mod" data-go="theme"><span class="mi">🌓</span>الوضع النهاري/الليلي</button>
++          <button class="mod inst-item" data-go="install"><span class="mi">📲</span>تثبيت التطبيق على الجهاز</button>
+         </div>
+       </div>
+       <div class="demo-banner hidden" id="demoBanner">🧪 <span>عرض تجريبي ببيانات توضيحية — ابدأ خطتك من ⚙️ ← «معالج الإعداد».</span></div>
+@@ -309,6 +313,18 @@
+ 
+ <!-- ============ قارئ المصحف الكامل: صفحة كاملة + صوت متواصل + تظليل ============ -->
+ <div class="focus reader hidden" id="reader" role="dialog" aria-label="قارئ المصحف">
++  <!-- v26: شريط علوي يظهر/يختفي بلمسة: السورة والجزء والصفحة + فهرس للانتقال -->
++  <div class="rtop" id="rTop">
++    <button class="fbtn" id="rClose2" aria-label="إغلاق المصحف">✕</button>
++    <button class="rtitle" id="rTitle" aria-label="الفهرس: سورة أو جزء أو صفحة"></button>
++    <button class="fbtn" id="rNavBtn" aria-label="الفهرس">☰</button>
++  </div>
++  <div class="rnav hidden" id="rNav">
++    <label>السورة<select class="inp" id="rSur"></select></label>
++    <label>الجزء<select class="inp" id="rJuz"></select></label>
++    <label>الصفحة<span class="pgo"><input class="inp" id="rPgIn" type="number" min="1" max="612" inputmode="numeric" placeholder="1–612"><button class="btn small ink" id="rPgGo">اذهب</button></span></label>
++    <p class="note">المس الصفحة لإظهار/إخفاء الأشرطة · اسحب يميناً/يساراً لتقليب الصفحات · <b>اضغط مطوّلاً على آية لسماعها</b></p>
++  </div>
+   <div class="fbody" id="rBody"></div>
+   <div class="fhud rhud" id="rHud">
+     <button class="fbtn" id="rClose" aria-label="إغلاق (Esc)" title="إغلاق (Esc)">✕</button>
+@@ -323,6 +339,20 @@
+ <div class="wiz hidden" id="wiz" role="dialog" aria-label="معالج الإعداد"><div class="wiz-in surface" id="wizIn"></div></div>
+ 
+ <!-- ============ الأقسام القادمة: بطاقة «قريباً» ============ -->
++<!-- v26: تثبيت التطبيق — أندرويد/كروم: نافذة التثبيت مباشرة · آيفون: خطوات «إضافة إلى الشاشة الرئيسية» -->
++<div class="soon hidden" id="inst" role="dialog" aria-modal="true" aria-labelledby="instT">
++  <div class="soon-in surface">
++    <div class="soon-ico">📲</div>
++    <h3 id="instT">ثبّت «وِرْدي» على الآيفون</h3>
++    <ol class="inst-steps">
++      <li>افتح الموقع في <b>Safari</b>.</li>
++      <li>اضغط زر <b>المشاركة</b> <span class="ishare">⬆︎</span> في أسفل الشاشة.</li>
++      <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
++      <li>اضغط <b>«إضافة»</b> — يظهر «وِرْدي» تطبيقاً بملء الشاشة.</li>
++    </ol>
++    <button class="cta" id="instOk">فهمت</button>
++  </div>
++</div>
+ <div class="soon hidden" id="soon" role="dialog" aria-modal="true" aria-labelledby="soonT">
+   <div class="soon-in surface">
+     <div class="soon-ico" id="soonIco">🎓</div>
+diff --git a/public/js/app.js b/public/js/app.js
+index f2d730aa..d2c97c43 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -394,7 +394,7 @@ function dayItems(date) {
+   const lg = st.log[date] || { rated: {} };
+   const ex = lg.extra || {};              // زيادة اليوم: آخر آية لكل مسار {new, asc, desc}
+   const cr = st.carry?.[date] || {};      // الترحيل المرن: أسطر إضافية من أيام فائتة
+-  const w = st.cursor == null ? null : M.extendTo(M.buildWird(st.cursor, st.settings.linesPerDay + (cr.new || 0)), ex.new);
++  const w = st.cursor == null ? null : M.extendTo(M.buildWird(st.cursor, st.settings.linesPerDay + (cr.new || 0), true), ex.new);
+   const parts = { new: w ? [{ role: 'new', item: w }] : [] };
+   parts.near = st.settings.nearReview ? cumulParts(nearHist(date), 0) : [];
+   const tr = {};
+@@ -445,6 +445,26 @@ function renderTiles(D, done) {
+   $('#qFocus').onclick = () => { closeDrawer(); openFocus(); };
+ }
+ 
++/* ---- v26: زر تثبيت التطبيق ---- */
++let instEvt = null;
++const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
++const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
++function initInstall() {
++  const show = (v) => { $('#instBtn').classList.toggle('hidden', !v); $$('.inst-item').forEach((b) => b.classList.toggle('hidden', !v)); };
++  show(!isStandalone());
++  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instEvt = e; show(true); });
++  window.addEventListener('appinstalled', () => { instEvt = null; show(false); toast('تمّ تثبيت «وِرْدي» ✓'); });
++  $('#instBtn').onclick = doInstall;
++  $('#instOk').onclick = () => $('#inst').classList.add('hidden');
++  $('#inst').onclick = (e) => { if (e.target.id === 'inst') $('#inst').classList.add('hidden'); };
++}
++async function doInstall() {
++  if (isStandalone()) return toast('التطبيق مثبّت ويعمل بملء الشاشة ✓');
++  if (instEvt) { instEvt.prompt(); const r = await instEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') instEvt = null; return; }
++  $('#instT').textContent = isIOS() ? 'ثبّت «وِرْدي» على الآيفون' : 'ثبّت «وِرْدي» على جهازك';
++  $('#inst').classList.remove('hidden');
++}
++
+ /** الشريط السفلي (جوال): يعكس أزرار البطاقة الجانبية، ويختفي حين لا توجد مهمة قابلة للتقييم */
+ function actbar(o) {
+   const b = $('#actbar'); if (!b) return;
+@@ -544,6 +564,7 @@ function renderWird() {
+       if (w.longAyah) badges += `<span class="badge smart">✨ آية طويلة: أُكملت حتى نهايتها (${w.lines.length} أسطر)</span>`;
+       else if (w.extra > 0) badges += `<span class="badge smart">✨ وقف ذكي: +${w.extra} ${w.extra === 1 ? 'سطر' : 'أسطر'} حتى لا تنقطع الآية ${w.a1}</span>`;
+       else if (w.midStop) badges += `<span class="badge smart">✨ وقف ذكي عند نهاية الآية ${w.a1} وسط السطر</span>`;
++      if (w.thumn) badges += `<span class="badge block">۞ الثمن ${w.thumn.n} · ${w.thumn.ends ? (w.thumn.parts > 1 ? 'المقطع الأخير منه' : 'كاملاً') : `مقطع ${w.thumn.part} من ${w.thumn.parts}`}</span>`;
+       if (w.short) badges += `<span class="badge end">🏁 خاتمة السورة</span>`;
+       badges += plusBadge(w);
+     } else {
+@@ -909,7 +930,7 @@ function renderWizard() {
+       const p = +$('#wP').value, l = +$('#wL').value;
+       const c = p >= 1 && p <= 612 ? M.ayahAtLine(M.idx(p, l >= 1 && l <= 15 ? l : 1)) : { s: +sel.value, a: +ay.value };
+       if (c) wz.c = c;
+-      $('#wPrev').innerHTML = c ? paperHTML(M.buildWird(c, 2)) + `<div class="note">${M.describePos(c)}</div>` : '<div class="note">موضع غير صالح</div>';
++      $('#wPrev').innerHTML = c ? paperHTML(M.buildWird(c, 2, true)) + `<div class="note">${M.describePos(c)}</div>` : '<div class="note">موضع غير صالح</div>';
+     };
+     sel.onchange = () => { fill(); $('#wP').value = ''; prev(); };
+     ay.onchange = () => { $('#wP').value = ''; prev(); };
+@@ -977,7 +998,7 @@ function initPlan() {
+   const preview = () => {
+     const c = target();
+     if (!c) { $('#pPreview').outerHTML = paperHTML(null, { id: 'pPreview', empty: 'موضع غير صالح' }); return; }
+-    const w = M.buildWird(c, 2);
++    const w = M.buildWird(c, 2, true);
+     $('#pPreview').outerHTML = paperHTML(w, { id: 'pPreview' });
+     fillPaper($('#pPreview'), w, false);
+   };
+@@ -1334,12 +1355,22 @@ function openReader(p, s) {
+   RD.p = Math.min(612, Math.max(1, +p || 1));
+   renderReader();
+   $('#reader').classList.remove('hidden');
++  $('#reader').classList.add('bars'); $('#rNav').classList.add('hidden');
+   document.body.classList.add('focus-open');
+-  if (s) toast(`${sName(s)} — المس أي آية لتشغيلها، أو ▶ من أول الصفحة`);
++  toast('اضغط مطوّلاً على أي آية لسماعها · المس الصفحة لإخفاء الأشرطة');
++}
++/** جزء الصفحة: من ثُمن أول آية فيها (بيانات الأثمان) */
++function juzOfPage(p) {
++  for (let l = 1; l <= M.LPP; l++) { const r = M.line(M.idx(p, l)); if (r && r[0] === 3) { const t = M.thumnOf(r[1], r[2]); return t ? Math.ceil(t / 16) : 0; } }
++  return 0;
+ }
++function juzStartPage(j) { const a = M.thumnStart((j - 1) * 16 + 1); return a ? M.pos(M.ayahStart(a.s, a.a).i).p : 1; }
+ function renderReader() {
+   $('#rBody').innerHTML = readerPageHTML(RD.p);
+   $('#rPg').textContent = `${sName(surahOnPage(RD.p))} · ${RD.p}`;
++  const j = juzOfPage(RD.p);
++  $('#rTitle').innerHTML = `<b>سورة ${sName(surahOnPage(RD.p))}</b><small>${j ? 'الجزء ' + j + ' · ' : ''}صفحة ${RD.p}</small>`;
++  $('#rSur').value = surahOnPage(RD.p); if (j) $('#rJuz').value = j;
+   $('#rNext').disabled = RD.p >= 612; $('#rPrev').disabled = RD.p <= 1;
+   rPlayDraw(); fillReaderPage(RD.p);
+   prefetchPages([RD.p + 1, RD.p - 1, RD.p + 2].filter((p) => p >= 1 && p <= 612));
+@@ -1394,20 +1425,45 @@ function initRoad() {
+   $('#rNext').onclick = () => readerPage(1);
+   $('#rPrev').onclick = () => readerPage(-1);
+   $('#rPlay').onclick = readerToggle;
+-  let sx = null, sy = 0, moved = false;
+-  $('#rBody').addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; moved = false; });
++  // v26: لمسة = إظهار/إخفاء الأشرطة · سحب أفقي = تقليب · ضغط مطوّل على آية = سماعها (ثم المتابعة)
++  let sx = null, sy = 0, moved = false, lp = 0, long = false;
++  const hitAt = (e) => {
++    const w = document.elementFromPoint(e.clientX, e.clientY)?.closest('#rBody .lnw[data-i]'); if (!w) return null;
++    const rc = w.getBoundingClientRect();
++    return ayahAtPoint(+w.dataset.i, ((e.clientX - rc.left) / rc.width) * 1120);
++  };
++  $('#rBody').addEventListener('pointerdown', (e) => {
++    if (e.target.closest('.fzc')) return;
++    sx = e.clientX; sy = e.clientY; moved = false; long = false;
++    clearTimeout(lp);
++    lp = setTimeout(() => {
++      const hit = hitAt({ clientX: sx, clientY: sy });
++      if (!hit || moved) return;
++      long = true; navigator.vibrate?.(30);
++      readerPlayFrom(hit.s, hit.a);
++      toast(`🎧 سماع من ${sName(hit.s)} · آية ${hit.a}`);
++    }, 520);
++  });
++  $('#rBody').addEventListener('pointermove', (e) => { if (sx != null && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) { moved = true; clearTimeout(lp); } });
++  $('#rBody').addEventListener('pointercancel', () => { clearTimeout(lp); sx = null; });
+   $('#rBody').addEventListener('pointerup', (e) => {
++    clearTimeout(lp);
+     if (sx == null) return;
+     const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { moved = true; readerPage(dx > 0 ? 1 : -1); }
+-  });
+-  // لمس أي آية ← تشغيل من الآية التي تحت الإصبع
+-  $('#rBody').addEventListener('click', (e) => {
+-    if (moved) { moved = false; return; }
+-    const w = e.target.closest('.lnw[data-i]'); if (!w) return;
+-    const rc = w.getBoundingClientRect(), hit = ayahAtPoint(+w.dataset.i, ((e.clientX - rc.left) / rc.width) * 1120);
+-    if (hit) readerPlayFrom(hit.s, hit.a);
++    if (long) return;
++    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { readerPage(dx > 0 ? 1 : -1); return; }
++    if (!moved && !e.target.closest('.fzc')) { $('#reader').classList.toggle('bars'); $('#rNav').classList.add('hidden'); }
+   });
++  $('#rBody').addEventListener('contextmenu', (e) => e.preventDefault());
++  $('#rClose2').onclick = closeReader;
++  const nav = () => $('#rNav').classList.toggle('hidden');
++  $('#rNavBtn').onclick = nav; $('#rTitle').onclick = nav;
++  $('#rSur').innerHTML = M.surahs().map((x) => `<option value="${x.n}">${x.n}. ${x.name}</option>`).join('');
++  $('#rJuz').innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">الجزء ${i + 1}</option>`).join('');
++  $('#rSur').onchange = () => { const x = M.surah(+$('#rSur').value); RD.p = x.p; RD.s = x.n; RD.follow = false; renderReader(); $('#rNav').classList.add('hidden'); };
++  $('#rJuz').onchange = () => { RD.p = juzStartPage(+$('#rJuz').value); RD.follow = false; renderReader(); $('#rNav').classList.add('hidden'); };
++  const pgo = () => { const p = +$('#rPgIn').value; if (p >= 1 && p <= 612) { RD.p = p; RD.follow = false; renderReader(); $('#rNav').classList.add('hidden'); } else toast('أدخل صفحة من 1 إلى 612'); };
++  $('#rPgGo').onclick = pgo; $('#rPgIn').onkeydown = (e) => { if (e.key === 'Enter') pgo(); };
+ }
+ 
+ /* ======================= ملخص الإنجاز الأسبوعي ======================= */
+@@ -1523,6 +1579,8 @@ async function boot() {
+   $$('#modules [data-mod]').forEach((b) => (b.onclick = () => switchTab(b.dataset.mod)));
+   $('#hStats').onclick = () => switchTab('stats');
+   $('#menuBtn').onclick = openDrawer;
++  $('#bookBtn').onclick = () => { const it = current || (st.cursor ? M.buildRange(st.cursor.s, st.cursor.a, st.cursor.a) : null); openReader(it ? M.pos(M.ayahStart(it.s, it.a0 ?? it.a).i).p : 1); };
++  initInstall();
+   $('#abPlay').onclick = () => player.toggle();
+   $('#abGood').onclick = () => $('#wirdCard [data-rate=good]')?.click();
+   $('#abWeak').onclick = () => $('#wirdCard [data-rate=weak]')?.click();
+@@ -1533,6 +1591,7 @@ async function boot() {
+   $$('#drawer [data-go]').forEach((b) => (b.onclick = () => {
+     const g = b.dataset.go;
+     if (g === 'theme') { setTheme(theme() === 'dark' ? 'light' : 'dark'); return; }
++    if (g === 'install') { closeDrawer(); doInstall(); return; }
+     switchTab(g);
+   }));
+   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });

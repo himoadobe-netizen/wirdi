@@ -2,11 +2,11 @@
 // • واجهة التطبيق وبيانات المصحف: تُخزّن مسبقاً وتُحدَّث بالخلفية
 // • صور الأسطر والصفحات: تُخزّن عند أول عرض (cache-first)
 // • الصوت (سيرفر الأوقاف): يمرّ مباشرة دون تخزين — ملفات كبيرة وطلبات Range
-const V = 'wirdi-v25';
+const V = 'wirdi-v26';
 const SHELL = [
   './', './index.html', './css/style.css',
   './js/app.js', './js/mushaf.js', './js/wqaf.js', './js/wqaf-lib.js', './js/sync.js', './js/store.js', './js/srs.js', './js/audio.js',
-  './data/mushaf.json', './data/timings.json', './manifest.json',
+  './data/mushaf.json', './data/athman.json', './data/timings.json', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
