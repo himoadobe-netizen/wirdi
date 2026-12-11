@@ -5,6 +5,7 @@
 
 // القرّاء: القريو (الأوقاف) بتوقيت مستخرج محلياً، وثلاثة من سيرفر «المصحف الجامع» بتوقيت آيات جاهز (مللي ثانية).
 // استخدام شخصي فقط. حدود الآيات تبقى من الخريطة: يُرفض أي ملف توقيت لا يطابق عدد آيات السورة في mushaf.json.
+const JM = 'https://quran-audio.abdeljawad.com/audio/';
 const MQ = 'https://audio.mushaf-qaloon.com/', MQT = 'https://quran-content.mushaf-qaloon.com/timings/';
 export const READERS = [
   { id: 'qaryou', name: 'عبد الحميد القريو (الأوقاف)', audio: (s) => `https://mushaf.awqaf.gov.ly/quran-audio/abdulhamid-alqaryou/m/${p3(s)}/${p3(s)}.mp3` },
@@ -16,12 +17,17 @@ export const READERS = [
   { id: 'hudhaifi', name: 'علي الحذيفي', audio: (s) => `https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/${p3(s)}.mp3`, mq3: 75 },
   { id: 'dokali', name: 'الدوكالي محمد العالم', audio: (s) => `https://cdn.mp3quran.net/audio/dokali-alim/r1/${p3(s)}.mp3`, mq3: 208 },
   { id: 'husary', name: 'محمود خليل الحصري', audio: (s) => `https://cdn.mp3quran.net/audio/mahmoud-husary/r5/${p3(s)}.mp3`, mq3: 270 },
+  // v28: قرّاء ليبيون — الصوت من خادم تطبيق «مصحف الجماهيرية» (quran-audio.abdeljawad.com، يسمح بـ CORS)،
+  // والتوقيت من ملفاته المفتوحة على عدّ قالون (data/timings_jm/<slug>.json، يبنيه tools/build_jm_timings.py)
+  { id: 'meslati', name: 'نور الدين المسلاتي', audio: (s) => `${JM}nooreddine_almeslati_v2/${p3(s)}.mp3`, tfile: 'data/timings_jm/nooreddine_almeslati_v2.json' },
+  { id: 'benhamed', name: 'معاذ بن حامد', audio: (s) => `${JM}moaad_benhamed/${p3(s)}.mp3`, tfile: 'data/timings_jm/moaad_benhamed.json' },
   { id: 'local', name: 'ملف من جهازي' },
 ];
 const MQ3 = new Map();
 async function fetchMq3(r, s, nAyat) {
-  if (!MQ3.has(r.mq3)) MQ3.set(r.mq3, fetch(`data/timings_mq/${r.mq3}.json`).then((x) => (x.ok ? x.json() : null)).catch(() => null));
-  const j = await MQ3.get(r.mq3);
+  const f = r.tfile || `data/timings_mq/${r.mq3}.json`;
+  if (!MQ3.has(f)) MQ3.set(f, fetch(f).then((x) => (x.ok ? x.json() : null)).catch(() => null));
+  const j = await MQ3.get(f);
   const ay = j?.surahs?.[s];
   if (!ay || (nAyat && ay.length !== nAyat)) return null;
   return { ayat: ay, source: r.id };
@@ -70,7 +76,7 @@ async function fetchTimings(s, reader = 'qaryou', nAyat = 0) {
   if (TM.has(ck)) return TM.get(ck);
   const r = READERS.find((x) => x.id === reader);
   if (r && r.remote) { const j = await fetchRemote(r, s, nAyat); TM.set(ck, j); return j; }
-  if (r && r.mq3) { const j = await fetchMq3(r, s, nAyat); TM.set(ck, j); return j; }
+  if (r && (r.mq3 || r.tfile)) { const j = await fetchMq3(r, s, nAyat); TM.set(ck, j); return j; }
   let j = null;
   try {
     const m = JSON.parse(localStorage.getItem('wirdi.timings.' + p3(s)) || 'null');   // تصحيح يدوي
