@@ -921,3 +921,105 @@ body:not([data-tab=wird]) .actbar,body.focus-open .actbar,body.dr-on .actbar{dis
 .mpl{border:1px solid var(--stroke);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
 .mpl.here{border-color:var(--accent);background:var(--accent-soft);font-weight:800}
 .mutsrc{font-size:11.5px;text-align:center;margin:4px 0 8px}
+
+/* ======================= v30: هوية كحلي + ذهبي (عاجي نهاراً، كحلي عميق ليلاً) ======================= */
+:root,[data-theme=light]{
+  --bg:#f6f1e6; --bg-2:#efe7d6;
+  --surface:#fffdf8; --surface-2:#f3ede1; --surface-3:#e8dfcc;
+  --text:#14223d; --muted:#667089; --faint:#a2a8b5;
+  --stroke:rgba(19,41,75,.09); --stroke-hi:rgba(19,41,75,.18);
+  --accent:#b8913a; --accent-2:#94742a; --accent-soft:rgba(201,162,74,.16); --accent-ink:#13294b;
+  --ink:#13294b; --ink-text:#f6ecd2;
+  --navy:#13294b; --navy-2:#1f4073; --gold:#c9a24a; --gold-hi:#e3c77f;
+  --shadow-sm:0 1px 2px rgba(19,41,75,.06);
+  --shadow:0 1px 2px rgba(19,41,75,.05),0 10px 26px rgba(19,41,75,.08);
+  --shadow-lg:0 22px 54px rgba(19,41,75,.18);
+  --overlay:rgba(10,20,36,.45);
+  --hl:rgba(201,162,74,.28); --hl-line:rgba(160,120,30,.55);
+  --track:rgba(19,41,75,.09);
+}
+[data-theme=dark]{
+  --bg:#0a1424; --bg-2:#0e1a2e;
+  --surface:#11203a; --surface-2:#172946; --surface-3:#1f3356;
+  --text:#ede6d4; --muted:#9ba6ba; --faint:#5f6b80;
+  --stroke:rgba(227,199,127,.08); --stroke-hi:rgba(227,199,127,.16);
+  --accent:#dbb660; --accent-2:#c9a24a; --accent-soft:rgba(219,182,96,.14); --accent-ink:#0b1526;
+  --ink:#dbb660; --ink-text:#0b1526;
+  --navy:#0d1b31; --navy-2:#16294a; --gold:#dbb660; --gold-hi:#f0d896;
+  --overlay:rgba(2,6,14,.62); --focus-bg:#070e1a;
+  --hl:rgba(219,182,96,.22); --hl-line:rgba(219,182,96,.55);
+}
+
+/* الهيدر: شريط كحلي بنقش هندسي ذهبي خفيف وزوايا سفلية دائرية */
+.shell-top{
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e3c77f' stroke-opacity='.10' stroke-width='1'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='18' y='18' width='20' height='20' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(160deg,var(--navy-2) 0%,var(--navy) 70%);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  border-bottom:0;border-radius:0 0 22px 22px;
+  box-shadow:0 10px 30px rgba(10,20,40,.22);color:#fff;
+}
+.shell-top::after{inset-inline:22px auto;bottom:0;height:3px;max-width:calc(100% - 44px);
+  background:linear-gradient(90deg,var(--gold-hi),var(--gold))}
+.hbrand .bt b{color:#fff}
+.hbrand .hdate{color:rgba(255,255,255,.66)}
+.hbrand .logo.sm{background:linear-gradient(145deg,var(--gold-hi),var(--gold));color:var(--navy);box-shadow:0 4px 14px rgba(201,162,74,.35);border:0}
+.demo-tag{color:var(--navy);background:var(--gold-hi)}
+.shell-top .icon-btn{color:#f3e6c2}
+.shell-top .icon-btn:hover{background:rgba(255,255,255,.08)}
+.hstats{background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.12)!important;color:#fff}
+.hstats .hs b,[data-theme=light] .hstats .hs b{color:#fff}
+.hstats .hs:first-child b,[data-theme=light] .hstats .hs:first-child b{color:var(--gold-hi)}
+.hstats .hs small,.hstats .hs-wk b{color:rgba(255,255,255,.6)}
+.hstats .hs + .hs{border-inline-start-color:rgba(255,255,255,.14)}
+
+/* البطاقات والأزرار */
+.cta{background:linear-gradient(180deg,var(--navy-2),var(--navy));color:var(--gold-hi);box-shadow:0 10px 24px rgba(19,41,75,.22)}
+[data-theme=dark] .cta{background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--navy);box-shadow:0 10px 24px rgba(219,182,96,.18)}
+.btn.ink{background:var(--navy);color:var(--gold-hi)}
+[data-theme=dark] .btn.ink{background:var(--gold);color:var(--navy)}
+.btn.on{background:var(--accent-soft);border-color:var(--gold);color:var(--accent-2)}
+.wside{border:1px solid var(--stroke);box-shadow:var(--shadow)}
+.wsteps .ws.on{background:var(--navy);color:var(--gold-hi);border-color:var(--navy)}
+[data-theme=dark] .wsteps .ws.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.badge.block{background:var(--accent-soft);color:var(--accent-2)}
+[data-theme=dark] .badge.block{color:var(--gold-hi)}
+.mutbtn{border-color:var(--gold)!important;color:var(--accent-2)}
+.mutbtn b{background:var(--accent-soft)}
+[data-theme=dark] .mutbtn{color:var(--gold-hi)}
+.ab-play{background:var(--navy);color:var(--gold-hi)}
+.ab-play.on{background:var(--gold);color:var(--navy)}
+[data-theme=dark] .ab-play{background:var(--gold);color:var(--navy)}
+.actbar{background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--stroke);border-radius:22px;padding:7px;
+  box-shadow:var(--shadow-lg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.dr-head{margin:calc(-1 * (var(--sat) + 12px)) -14px 8px;padding:calc(var(--sat) + 14px) 16px 14px;color:#fff;
+  background:linear-gradient(160deg,var(--navy-2),var(--navy));border-radius:0 0 20px 20px}
+.dr-head .icon-btn{color:#f3e6c2;background:rgba(255,255,255,.08);border-color:transparent}
+.dr-mods .mod.on{background:var(--navy);color:var(--gold-hi);border-color:var(--navy)}
+[data-theme=dark] .dr-mods .mod.on{background:var(--gold);color:var(--navy)}
+
+/* شريط التنقّل السفلي (جوال وتابلت) */
+.bnav{position:fixed;z-index:45;left:0;right:0;bottom:0;display:flex;justify-content:space-around;
+  padding:6px 6px calc(var(--sab) + 6px);background:color-mix(in srgb,var(--surface) 94%,transparent);
+  border-top:1px solid var(--stroke);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border:0;background:none;
+  font:inherit;font-size:10.5px;font-weight:700;color:var(--muted);position:relative;cursor:pointer}
+.bnav svg{width:22px;height:22px}
+.bnav button.on{color:var(--navy)}
+[data-theme=dark] .bnav button.on{color:var(--gold-hi)}
+.bnav button.on::before{content:"";position:absolute;top:-7px;width:26px;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+.bnav button:active{transform:scale(.94)}
+body{--bn:62px}
+.app{padding-bottom:calc(var(--sab) + var(--bn) + 18px)}
+.actbar{bottom:calc(var(--sab) + var(--bn) + 8px)}
+body.ab-on .app{padding-bottom:calc(var(--sab) + var(--bn) + 96px)}
+.pmini{bottom:calc(var(--sab) + var(--bn) + 12px)}
+body.ab-on .pmini{bottom:calc(var(--sab) + var(--bn) + 86px)}
+body.focus-open .bnav,body.wiz-open .bnav,body.dr-on .bnav{display:none}
+@media (min-width:1000px){
+  .bnav{display:none}
+  body{--bn:0px}
+}
+/* إصلاح: ورق الصور في الوضع الليلي كان يبقى بيج (قاعدة .paper.img تغلب .paper.night) فيختفي النص المعكوس */
+.paper.img.night{background:#11151b}
+.view .card{scroll-margin-top:calc(var(--sat) + 72px)}

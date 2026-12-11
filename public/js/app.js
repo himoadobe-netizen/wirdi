@@ -1217,6 +1217,7 @@ function switchTab(tab) {
   document.body.dataset.tab = tab;
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'v-' + tab));
   $$('#modules [data-mod]').forEach((b) => b.classList.toggle('on', b.dataset.mod === tab));
+  $$('#bnav [data-bn]').forEach((b) => b.classList.toggle('on', b.dataset.bn === tab));
   if (tab === 'stats') { renderStats(); $('#wkImg').onclick = weekImage; $('#wkPrint').onclick = weekPrint; }
   if (tab === 'road') renderRoad();
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1559,6 +1560,13 @@ async function boot() {
   $$('#modules [data-soon]').forEach((b) => (b.onclick = () => { closeDrawer(); openSoon(b.dataset.soon); }));
   $$('#modules [data-mod]').forEach((b) => (b.onclick = () => switchTab(b.dataset.mod)));
   $('#hStats').onclick = () => switchTab('stats');
+  $$('#bnav [data-bn]').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.bn;
+    if (k !== 'mushaf') return switchTab(k);
+    switchTab('road');
+    $$('#bnav [data-bn]').forEach((x) => x.classList.toggle('on', x === b));
+    setTimeout(() => $('#sGrid')?.closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }));
   $('#menuBtn').onclick = openDrawer;
   initMut();
   $('#abPlay').onclick = () => player.toggle();
