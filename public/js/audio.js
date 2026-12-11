@@ -11,8 +11,21 @@ export const READERS = [
   { id: 'rajab', name: 'أحمد صالح رجب', audio: (s) => `${MQ}rajab/${p3(s)}.mp3`, remote: `${MQT}rajab/` },
   { id: 'alqryw', name: 'عبد الحميد القريو (تسجيل آخر)', audio: (s) => `${MQ}alqryw/${p3(s)}.mp3`, remote: `${MQT}alqryw/` },
   { id: 'naihi', name: 'وليد النائحي', audio: (s) => `${MQ}naihi_timed/${p3(s)}.mp3`, remote: `${MQT}naihi_timed/` },
+  // v27: قرّاء قالون من mp3quran بتوقيت آيات جاهز — الصوت من cdn.mp3quran.net (يسمح بـ CORS)، والتوقيت محفوظ محلياً
+  // في data/timings_mq/<read>.json (يبنيه tools/build_mp3q_timings.py ويقبل فقط السور المطابقة لعدد آيات mushaf.json)
+  { id: 'hudhaifi', name: 'علي الحذيفي', audio: (s) => `https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/${p3(s)}.mp3`, mq3: 75 },
+  { id: 'dokali', name: 'الدوكالي محمد العالم', audio: (s) => `https://cdn.mp3quran.net/audio/dokali-alim/r1/${p3(s)}.mp3`, mq3: 208 },
+  { id: 'husary', name: 'محمود خليل الحصري', audio: (s) => `https://cdn.mp3quran.net/audio/mahmoud-husary/r5/${p3(s)}.mp3`, mq3: 270 },
   { id: 'local', name: 'ملف من جهازي' },
 ];
+const MQ3 = new Map();
+async function fetchMq3(r, s, nAyat) {
+  if (!MQ3.has(r.mq3)) MQ3.set(r.mq3, fetch(`data/timings_mq/${r.mq3}.json`).then((x) => (x.ok ? x.json() : null)).catch(() => null));
+  const j = await MQ3.get(r.mq3);
+  const ay = j?.surahs?.[s];
+  if (!ay || (nAyat && ay.length !== nAyat)) return null;
+  return { ayat: ay, source: r.id };
+}
 /** سيرفرات الصوت بلا CORS ← لا يمكن معالجة الصوت (الصدى) مباشرة؛ نمرّره عبر نفس الموقع:
  *  Netlify (`_redirects`) أو tools/serve.py محلياً، فقط عند تفعيل الصدى. */
 const PROXY = [['https://mushaf.awqaf.gov.ly/quran-audio/', '/aud/awqaf/'], ['https://audio.mushaf-qaloon.com/', '/aud/mq/']];
@@ -57,6 +70,7 @@ async function fetchTimings(s, reader = 'qaryou', nAyat = 0) {
   if (TM.has(ck)) return TM.get(ck);
   const r = READERS.find((x) => x.id === reader);
   if (r && r.remote) { const j = await fetchRemote(r, s, nAyat); TM.set(ck, j); return j; }
+  if (r && r.mq3) { const j = await fetchMq3(r, s, nAyat); TM.set(ck, j); return j; }
   let j = null;
   try {
     const m = JSON.parse(localStorage.getItem('wirdi.timings.' + p3(s)) || 'null');   // تصحيح يدوي

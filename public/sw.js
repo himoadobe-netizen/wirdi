@@ -2,7 +2,7 @@
 // • واجهة التطبيق وبيانات المصحف: تُخزّن مسبقاً وتُحدَّث بالخلفية
 // • صور الأسطر والصفحات: تُخزّن عند أول عرض (cache-first)
 // • الصوت (سيرفر الأوقاف): يمرّ مباشرة دون تخزين — ملفات كبيرة وطلبات Range
-const V = 'wirdi-v26';
+const V = 'wirdi-v27';
 const SHELL = [
   './', './index.html', './css/style.css',
   './js/app.js', './js/mushaf.js', './js/wqaf.js', './js/wqaf-lib.js', './js/sync.js', './js/store.js', './js/srs.js', './js/audio.js',
@@ -11,7 +11,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
