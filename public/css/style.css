@@ -1023,3 +1023,9 @@ body.focus-open .bnav,body.wiz-open .bnav,body.dr-on .bnav{display:none}
 /* إصلاح: ورق الصور في الوضع الليلي كان يبقى بيج (قاعدة .paper.img تغلب .paper.night) فيختفي النص المعكوس */
 .paper.img.night{background:#11151b}
 .view .card{scroll-margin-top:calc(var(--sat) + 72px)}
+
+/* v31: بطاقة المهمة داخل القائمة ☰ على الجوال */
+.dr-task:empty{display:none}
+.dr-task{margin-top:6px}
+.dr-task .wside{position:static;padding:12px;border-radius:18px;box-shadow:none}
+@media (max-width:999px){ #wirdCard{gap:0} }

@@ -230,6 +230,14 @@ function renderHeader() {
 }
 
 /* ---- القائمة الجانبية (v21): الأقسام + مسارات اليوم + الأدوات ---- */
+/* v31: على الجوال تُنقل بطاقة المهمة (المسارات، التسميع، التركيز، المتشابهات، التقييم) إلى القائمة ☰ */
+const sideInMenu = () => matchMedia('(max-width:999px)').matches;
+function placeSide() {
+  const side = document.querySelector('#wirdCard .wside, #drTask .wside'), slot = $('#drTask');
+  if (!side || !slot) return;
+  if (sideInMenu()) { if (side.parentElement !== slot) { slot.innerHTML = ''; slot.appendChild(side); } }
+  else if (side.parentElement === slot) $('#wirdCard').appendChild(side);
+}
 function openDrawer() {
   const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
   $('#menuBtn').setAttribute('aria-expanded', 'true'); document.body.classList.add('dr-on');
@@ -490,7 +498,8 @@ function actbar(o) {
 }
 function abPlayDraw() { const on = !!(player && player.a && !player.a.paused); $('#abPlay').textContent = on ? '❚❚' : '▶'; $('#abPlay').classList.toggle('on', on); }
 
-function renderWird() {
+function renderWird() { $('#drTask') && ($('#drTask').innerHTML = ''); renderWird0(); placeSide(); }
+function renderWird0() {
   actbar(null);
   const card = $('#wirdCard');
   const date = viewDate(), D = dayItems(date), { lg, w, near, tr, far, parts, items, rated, locked } = D;
@@ -1569,6 +1578,7 @@ async function boot() {
   }));
   $('#menuBtn').onclick = openDrawer;
   initMut();
+  matchMedia('(max-width:999px)').addEventListener('change', placeSide);
   $('#abPlay').onclick = () => player.toggle();
   $('#abGood').onclick = () => $('#wirdCard [data-rate=good]')?.click();
   $('#abWeak').onclick = () => $('#wirdCard [data-rate=weak]')?.click();
