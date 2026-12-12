@@ -1012,6 +1012,7 @@ function renderPlan() {
   $('#posNow').textContent = M.describePos(st.cursor);
   $('#sLines').value = s.linesPerDay; $('#sLinesV').textContent = s.linesPerDay;
   $('#sNear').classList.toggle('on', s.nearReview);
+  $('#sBasmala').classList.toggle('on', s.basmala !== false);
   $$('#sDir button').forEach((b) => b.classList.toggle('on', +b.dataset.v === (s.reverse ? 1 : 0)));
   $$('#sPaper button').forEach((b) => b.classList.toggle('on', b.dataset.v === s.paper));
   $$('#sReader button').forEach((b) => b.classList.toggle('on', b.dataset.v === (player?.reader || s.reader || 'qaryou')));
@@ -1058,6 +1059,7 @@ function initPlan() {
   $('#sLines').oninput = (e) => { st.settings.linesPerDay = +e.target.value; $('#sLinesV').textContent = e.target.value; };
   $('#sLines').onchange = () => { persist(); renderWird(); };
   $('#sNear').onclick = () => { st.settings.nearReview = !st.settings.nearReview; persist(); curTab = null; renderAll(); };
+  $('#sBasmala').onclick = () => { st.settings.basmala = st.settings.basmala === false; persist(); player.basmala = st.settings.basmala !== false; player.calc?.(); player.render?.(); $('#sBasmala').classList.toggle('on', st.settings.basmala !== false); toast(st.settings.basmala !== false ? '🕌 ستُسمَع البسملة في بداية السورة' : 'لن تُسمَع البسملة'); };
   $$('#sDir button').forEach((b) => (b.onclick = () => { st.settings.reverse = b.dataset.v === '1'; persist(); renderAll(); }));
   $('#sReader').innerHTML = READERS.filter((r) => r.id !== 'local').map((r) => `<button data-v="${r.id}">${r.name}</button>`).join('');
   $$('#sReader button').forEach((b) => (b.onclick = () => { player.useReader(b.dataset.v); renderPlan(); toast('🎙 القارئ: ' + b.textContent); }));
@@ -1572,6 +1574,7 @@ async function boot() {
   });
   player.setSpeed(st.settings.speed);
   player.setReader(st.settings.reader);
+  player.basmala = st.settings.basmala !== false;
   if (st.settings.echo) player.setEcho(st.settings.echo.on, st.settings.echo.amt);   // يُبنى الصدى فعلياً مع أول تشغيل
   player.setMini(!!st.settings.playerMini);
 

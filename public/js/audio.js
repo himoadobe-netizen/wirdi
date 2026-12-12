@@ -117,7 +117,7 @@ export class Player {
     this.loop = true;
     this.item = null; this.key = null; this.s = null;
     this.tm = null; this.approx = false; this.rng = null;
-    this.reader = 'qaryou'; this.localUrl = null;
+    this.reader = 'qaryou'; this.localUrl = null; this.basmala = true;
     this.echo = { on: false, amt: 40 }; this.fx = null;   // الصدى: fx = {ctx, wet, dry} يُبنى عند أول تفعيل (يحتاج لمسة المستخدم)
     // قائمة تشغيل («رفيق الطريق» وقارئ المصحف): onEnd() يُستدعى عند نهاية النطاق، فإن أعاد غير false
     // تولّى هو المتابعة (تكرار/مقطع تالٍ/سورة تالية) بدل التكرار الافتراضي. onTrack(d) لأزرار السابق/التالي (السيارة والسماعة)
@@ -269,6 +269,9 @@ export class Player {
     if (!this.tm || !this.item) { this.rng = null; return; }
     const { a0, a1 } = this.item, T = this.tm;
     let rs = Math.max(0, T[a0 - 1][0] - PRE), re = T[a1 - 1][1] + POST;
+    // البسملة: إن بدأ المقطع بأول آية من سورة (عدا الفاتحة والتوبة) وكان في صوت القارئ فجوة قبلها (بسملة/استعاذة)،
+    // فابدأ من أول الملف لتُسمَع البسملة. القريو يبدأ مباشرة بالآية 1 (فجوة ≈0) فلا تتأثر. cap 6ث يقتصّ الصمت الطويل دون قطع البسملة.
+    if (this.basmala !== false && a0 === 1 && this.s !== 1 && this.s !== 9 && T[0][0] > 1.5) rs = Math.max(0, T[0][0] - 6);
     const ab = this.manual();
     if (ab) { rs = ab.a; re = ab.b; }
     this.rng = { rs, re };
