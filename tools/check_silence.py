@@ -6,7 +6,7 @@
 #   - مدة آية شاذة مقارنة بطول نصها ← تُسجَّل للمراجعة ولا تُعدَّل
 # حدود الآيات (أيّ آية) تبقى من mushaf.json وملف التوقيت؛ هذا يحرّك الثواني فقط.
 # python tools/check_silence.py public/data/timings_jm/moaad_benhamed.json "https://quran-audio.abdeljawad.com/audio/moaad_benhamed/{s3}.mp3" [--surahs 1,112] [--apply]
-import json, re, subprocess, sys, statistics
+import json, os, re, shutil, subprocess, sys, statistics, tempfile, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -36,8 +36,26 @@ def silences(url):
     """يفكّ الصوت محلياً (mono 8kHz) ويحسب طاقة كل 20ms، ثم عتبة صمت تكيّفية لكل ملف:
     أرضية الضجيج (نسبة 10%) + ثلث المسافة بينها وبين مستوى الكلام (نسبة 70%) — تعمل مع التسجيلات المختلفة."""
     import numpy as np
-    p = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-loglevel', 'error', '-i', url, '-ac', '1', '-ar', '8000', '-f', 's16le', '-'],
-                       capture_output=True, timeout=900)
+    tmp = None
+    src = url
+    if url.startswith('http'):
+        fd, tmp = tempfile.mkstemp(suffix='.mp3')
+        os.close(fd)
+        for att in range(3):
+            try:
+                req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                with urllib.request.urlopen(req, timeout=300) as r, open(tmp, 'wb') as out:
+                    shutil.copyfileobj(r, out, 65536)
+                break
+            except Exception:
+                if att == 2: raise
+                time.sleep(2 * (att + 1))
+        src = tmp
+    try:
+        p = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '8000', '-f', 's16le', '-'],
+                           capture_output=True, timeout=900)
+    finally:
+        if tmp and os.path.exists(tmp): os.unlink(tmp)
     x = np.frombuffer(p.stdout, dtype=np.int16).astype(np.float32)
     F = 160                                   # 20ms
     n = len(x) // F
@@ -70,9 +88,14 @@ def check(s, T, url_tpl):
     (الأقرب لبداية الآية التالية). الوقفات قبل ذلك داخل الآية فتُتجاهل.
     النهاية الصحيحة = بداية تلك الوقفة + ذيل قصير؛ وبداية التالية لا تتأخر عن نهاية الوقفة."""
     url = url_tpl.format(s=s, s3=f'{s:03d}')
-    S, total = silences(url)
+    try:
+        S, total = silences(url)
+    except Exception as ex:
+        return s, [list(x) for x in T], {'ok': 0, 'fixEnd': [], 'fixStart': [], 'wasl': [], 'odd': [], 'nsil': -1, 'err': str(ex)}
     T = [list(x) for x in T]
     rep = {'ok': 0, 'fixEnd': [], 'fixStart': [], 'wasl': [], 'odd': [], 'nsil': len(S)}
+    if not S or total < 1:
+        return s, T, rep
     n = len(T)
     for k in range(n):
         e = T[k][1]
@@ -116,10 +139,12 @@ def main():
     D = json.load(open(tf, encoding='utf-8'))
     todo = [s for s in range(1, 115) if str(s) in D['surahs'] and (not only or s in only)]
     res = {}
-    with ThreadPoolExecutor(4) as ex:
+    workers = 1 if url_tpl.startswith('http') else 4
+    with ThreadPoolExecutor(workers) as ex:
         for s, T, rep in ex.map(lambda s: check(s, D['surahs'][str(s)], url_tpl), todo):
             res[s] = (T, rep)
-            print(f"{s:3d}: ok {rep['ok']:3d} fixEnd {len(rep['fixEnd']):3d} fixStart {len(rep['fixStart']):3d} wasl {len(rep['wasl']):3d} odd {rep['odd'][:6]} sil {rep['nsil']}", flush=True)
+            err = f" ERR:{rep['err']}" if 'err' in rep else ''
+            print(f"{s:3d}: ok {rep['ok']:3d} fixEnd {len(rep['fixEnd']):3d} fixStart {len(rep['fixStart']):3d} wasl {len(rep['wasl']):3d} odd {rep['odd'][:6]} sil {rep['nsil']}{err}", flush=True)
     tot = {k: sum((len(r[k]) if isinstance(r[k], list) else r[k]) for _, r in res.values()) for k in ('ok', 'fixEnd', 'fixStart', 'wasl', 'odd')}
     print('TOTAL', tot)
     out = ROOT / 'tools/out'; out.mkdir(exist_ok=True)
