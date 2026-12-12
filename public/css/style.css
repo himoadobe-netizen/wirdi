@@ -1061,3 +1061,49 @@ body.focus-open .bnav,body.wiz-open .bnav,body.dr-on .bnav{display:none}
 /* الإحصائيات والخطة: الهيدر الكحلي ظاهر في كل الصفحات، و«رجوع» غير لازم مع الشريط السفلي */
 body[data-tab=stats] .shell-top,body[data-tab=plan] .shell-top{display:block}
 @media (max-width:999px){ [data-back]{display:none!important} }
+
+/* ======================= v36: بطاقات الأرقام 2×2 (أسلوب الكراسي العصري، هوية وِرْدي) ======================= */
+.hstat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.hstat{display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:18px;text-align:start;cursor:pointer;
+  background:var(--surface);border:1px solid var(--stroke);box-shadow:var(--shadow);font:inherit;color:var(--text);
+  transition:transform .12s,box-shadow .2s}
+.hstat:active{transform:scale(.975)}
+.hstat:hover{box-shadow:var(--shadow-lg)}
+.hstat .hi{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent-2)}
+[data-theme=dark] .hstat .hi{color:var(--gold-hi)}
+.hstat .hi svg{width:22px;height:22px}
+.hstat .hi-fire{background:rgba(201,138,58,.14);color:#c9893a}
+.hstat .hi-week{background:rgba(31,64,115,.12);color:var(--navy-2)}
+[data-theme=dark] .hstat .hi-week{background:rgba(96,140,210,.16);color:#8fb4e8}
+.hstat .hi-best{background:rgba(201,162,74,.16);color:var(--accent-2)}
+.hstat .ht{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.hstat .ht b{font-size:23px;font-weight:800;color:var(--text);display:flex;align-items:baseline;gap:2px;font-feature-settings:"tnum"}
+.hstat .ht b .un{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.hstat .ht small{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.wdots.mini{display:flex;gap:3px;margin-top:5px}
+.wdots.mini i{width:6px;height:6px;border-radius:50%;background:var(--track);flex:none}
+.wdots.mini i.done{background:var(--good,#3f9d6b)}
+.wdots.mini i.today{box-shadow:inset 0 0 0 1.5px var(--gold);background:transparent}
+.wdots.mini i.graced{background:rgba(63,157,107,.5)}
+.wdots.mini i.missed{background:var(--track)}
+@media (min-width:768px){ .hstat-grid{grid-template-columns:repeat(4,1fr)} }
+@media (min-width:1000px){ .hstat-grid{max-width:none} }
+
+/* ======================= v36: وضع «الورد فقط» (الموقع المبسّط) ======================= */
+/* شارة الاستمرار في الهيدر — تظهر في الوضع المبسّط فقط */
+.lite-streak{display:none;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;white-space:nowrap}
+.lite-streak svg{width:17px;height:17px;color:#f0b05a}
+.lite-streak b{font-size:16px;color:var(--gold-hi);font-feature-settings:"tnum"}
+.lite-streak small{font-size:11px;color:rgba(255,255,255,.62);font-weight:600}
+body.lite .lite-streak{display:inline-flex}
+/* إخفاء كل ما هو زائد عن الورد */
+body.lite #homeStats,body.lite #hStats{display:none}
+body.lite .bnav{display:none}
+body.lite{--bn:0px}
+body.lite .dr-sec:not(.dr-task),body.lite #demoBanner{display:none}
+/* بلا شريط سفلي: زر الرجوع يعود في صفحات الإعدادات */
+body.lite [data-back]{display:inline-flex!important}
+/* القائمة على الكمبيوتر غير لازمة (بطاقة المهمة بجانب المصحف) */
+@media (min-width:1000px){ body.lite .menu-btn{display:none} }

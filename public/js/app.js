@@ -6,6 +6,11 @@ import { Player, READERS } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// v36: وضع «الورد فقط» (موقع مبسّط): هيدر بيوم الاستمرار فقط + المصحف والتسميع والمسارات والمشغّل، بلا إحصائيات ولا رفيق الطريق.
+// يُفعَّل بالنطاق (الموقع الثاني) أو بـ ?wird / ?lite / مسار /w للتجربة والمشاركة.
+const _q = new URLSearchParams(location.search);
+const LITE = _q.has('wird') || _q.has('lite') || /^\/w(\/|$)/.test(location.pathname) || /faqat|wird-?only|only-?wird/i.test(location.hostname);
+if (LITE) document.body.classList.add('lite');
 const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 const fmtG = new Intl.DateTimeFormat('ar-LY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtS = new Intl.DateTimeFormat('ar-LY-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -227,6 +232,8 @@ function renderHeader() {
   $('#demoBanner').classList.toggle('hidden', !st.demo);
   $('#demoTag').classList.toggle('hidden', !st.demo);
   $('#todayMin').textContent = Math.round((st.time[T()] || 0) / 60);
+  const bn = $('#bestN'); if (bn) bn.textContent = Math.max(st.bestStreak || 0, streak());
+  const ls = $('#liteStreakN'); if (ls) ls.textContent = streak();
 }
 
 /* ---- القائمة الجانبية (v21): الأقسام + مسارات اليوم + الأدوات ---- */
@@ -1601,7 +1608,7 @@ async function boot() {
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-fz]'); if (b) { e.stopPropagation(); stepFz(+b.dataset.fz); } }, true);
   $('#drClose').onclick = closeDrawer;
   $('#drawer').onclick = (e) => { if (e.target.id === 'drawer') closeDrawer(); };
-  $$('#drawer [data-go]').forEach((b) => (b.onclick = () => {
+  $$('#drawer [data-go], #homeStats [data-go]').forEach((b) => (b.onclick = () => {
     const g = b.dataset.go;
     if (g === 'theme') { setTheme(theme() === 'dark' ? 'light' : 'dark'); return; }
     switchTab(g);
