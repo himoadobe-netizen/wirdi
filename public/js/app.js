@@ -11,6 +11,28 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const _q = new URLSearchParams(location.search);
 const LITE = _q.has('wird') || _q.has('lite') || /^\/w(\/|$)/.test(location.pathname) || /faqat|wird-?only|only-?wird/i.test(location.hostname);
 if (LITE) document.body.classList.add('lite');
+// رمز دخول «القراءة» المبسّط (4 أرقام) — تعطيه لأصدقائك. غيّره من هنا فقط.
+const LITE_CODE = '1210';
+function liteGate() {
+  if (!LITE) return;
+  const gate = $('#liteGate');
+  if (localStorage.getItem('wirdi.lite.ok') === '1') { gate.classList.add('hidden'); return; }
+  document.body.classList.add('gated');
+  gate.classList.remove('hidden'); gate.setAttribute('aria-hidden', 'false');
+  const name = $('#lgName'), code = $('#lgCode'), err = $('#lgErr');
+  const submit = () => {
+    if (code.value.trim() !== LITE_CODE) { err.classList.add('show'); code.focus(); code.select(); return; }
+    if (!name.value.trim()) { name.focus(); return; }
+    localStorage.setItem('wirdi.lite.name', name.value.trim());
+    localStorage.setItem('wirdi.lite.ok', '1');
+    gate.classList.add('hidden'); gate.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('gated');
+  };
+  $('#lgGo').onclick = submit;
+  [name, code].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
+  code.addEventListener('input', () => err.classList.remove('show'));
+  setTimeout(() => name.focus(), 60);
+}
 const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 const fmtG = new Intl.DateTimeFormat('ar-LY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtS = new Intl.DateTimeFormat('ar-LY-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1621,6 +1643,7 @@ async function boot() {
   initPlan();
   initFocus();
   initRoad();
+  liteGate();
   rollover();
   renderAll();
   if (!st.setupDone) openWizard();

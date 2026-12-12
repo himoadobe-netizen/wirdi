@@ -29,6 +29,18 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-tab="wird">
+<!-- v37: شاشة دخول بسيطة لوضع «القراءة» المبسّط فقط (اسم + رمز 4 أرقام) — تظهر عبر JS -->
+<div class="lite-gate hidden" id="liteGate" aria-hidden="true">
+  <div class="lg-card">
+    <div class="lg-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></div>
+    <h2>قراءة وِرْدي</h2>
+    <p>أدخل اسمك والرمز للمتابعة</p>
+    <input class="lg-inp" id="lgName" type="text" placeholder="اسمك" autocomplete="name" maxlength="24">
+    <input class="lg-inp" id="lgCode" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="الرمز (4 أرقام)" maxlength="4" autocomplete="off" dir="ltr">
+    <div class="lg-err" id="lgErr">الرمز غير صحيح</div>
+    <button class="lg-go" id="lgGo">دخول</button>
+  </div>
+</div>
 <main class="app">
 
   <!-- ============ الرأس (v21): زر القائمة + الاسم + إحصائيات مختصرة ============ -->
