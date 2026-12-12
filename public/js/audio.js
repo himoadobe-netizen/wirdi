@@ -21,6 +21,7 @@ export const READERS = [
   // والتوقيت من ملفاته المفتوحة على عدّ قالون (data/timings_jm/<slug>.json، يبنيه tools/build_jm_timings.py)
   { id: 'meslati', name: 'نور الدين المسلاتي', audio: (s) => `${JM}nooreddine_almeslati_v2/${p3(s)}.mp3`, tfile: 'data/timings_jm/nooreddine_almeslati_v2.json' },
   { id: 'benhamed', name: 'معاذ بن حامد', audio: (s) => `${JM}moaad_benhamed/${p3(s)}.mp3`, tfile: 'data/timings_jm/moaad_benhamed.json' },
+  { id: 'younsi', name: 'علي اليونسي', audio: (s) => `${JM}ali_alyounse/${p3(s)}.mp3`, tfile: 'data/timings_jm/ali_alyounse.json' },
   { id: 'local', name: 'ملف من جهازي' },
 ];
 const MQ3 = new Map();
