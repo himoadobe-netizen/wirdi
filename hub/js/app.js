@@ -4,6 +4,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const KEY = 'hub.v1';
 const WIRD_URL = 'https://wirdi-himo.netlify.app';
+const TAMREEN_URL = 'https://musclewiki.com/ar-sa';
 
 /* ---------- أيقونات ---------- */
 const P = {
@@ -65,12 +66,12 @@ function ring(done, total) {
 function secIcons(active) {
   const p = pendingCount();
   const it = [
-    { k: 'wird', l: 'وِردي', i: 'book', ext: true },
+    { k: 'wird', l: 'وِردي', i: 'book', ext: true, url: WIRD_URL },
     { k: 'videos', l: 'الفيديوهات', i: 'play', href: '#/videos' },
     { k: 'muhim', l: 'المهم', i: 'list', href: '#/muhim', bd: p },
-    { k: 'tamreen', l: 'التمارين', i: 'dumb', href: '#/tamreen', soon: true },
+    { k: 'tamreen', l: 'التمارين', i: 'dumb', ext: true, url: TAMREEN_URL },
   ];
-  return `<div class="sec-icons">${it.map((x) => `<button class="si ${active === x.k ? 'on' : ''} ${x.soon ? 'dim' : ''}" data-act="${x.ext ? 'wird' : 'go'}" data-href="${x.href || ''}">
+  return `<div class="sec-icons">${it.map((x) => `<button class="si ${active === x.k ? 'on' : ''} ${x.soon ? 'dim' : ''}" data-act="${x.ext ? 'open-ext' : 'go'}" data-href="${x.href || ''}" data-url="${x.url || ''}">
     <span class="c">${ico(x.i)}</span><span class="l">${x.l}</span>${x.bd ? `<span class="bd">${x.bd}</span>` : ''}${x.soon ? '<span class="soon">قريباً</span>' : ''}</button>`).join('')}</div>`;
 }
 function seriesCard(s, tag = 'button') {
@@ -152,7 +153,7 @@ function viewMuhim() {
   const t = tasks(), pend = t.filter((x) => !x.done), dn = t.filter((x) => x.done);
   const row = (x) => `<div class="tk ${x.done ? 'done' : ''}"><span class="ti">${ico(x.ico)}</span>
     <span class="tt"><small>${x.sec}</small><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></span>
-    <span class="ta">${!x.done ? (x.kind === 'video' && x.eid ? `<button class="go" data-act="open" data-s="${x.sid}" data-e="${x.eid}">شاهد</button>` : x.kind === 'wird' ? '<button class="go" data-act="wird">افتح</button>' : '') : ''}
+    <span class="ta">${!x.done ? (x.kind === 'video' && x.eid ? `<button class="go" data-act="open" data-s="${x.sid}" data-e="${x.eid}">شاهد</button>` : x.kind === 'wird' ? `<button class="go" data-act="open-ext" data-url="${WIRD_URL}">افتح</button>` : '') : ''}
       ${x.kind === 'wird' ? `<button class="ck" data-act="manual" data-k="wird" aria-label="تمّ">${ico('check')}</button>` : x.kind === 'video' && x.eid && !x.done ? `<button class="ck" data-act="toggle" data-s="${x.sid}" data-e="${x.eid}" aria-label="تمّ">${ico('check')}</button>` : `<span class="ck">${ico('check')}</span>`}</span></div>`;
   return `${topBar('المهم', 'مهام اليوم من كل الأقسام')}
     <div class="m-sum">${ring(dn.length, t.length)}<div class="hs-t"><b style="color:var(--text)">${pend.length ? `باقي ${pend.length} ${pend.length === 1 ? 'مهمة' : 'مهام'}` : 'أنجزت كل شيء اليوم ✨'}</b><small style="color:var(--muted)">يجمع ما عليك من الفيديوهات ووردك</small></div></div>
@@ -160,10 +161,6 @@ function viewMuhim() {
     ${pend.length ? pend.map(row).join('') : `<div class="empty"><div class="ei">${ico('check')}</div><b>لا شيء متبقٍ</b>بارك الله فيك</div>`}
     ${dn.length ? `<div class="sh"><h2>أنجزته اليوم</h2></div>${dn.map(row).join('')}` : ''}`;
 }
-function viewTamreen() {
-  return `${topBar('التمارين')}<div class="empty" style="margin-top:28px"><div class="ei">${ico('dumb')}</div><b>قريباً</b>نشتغل على قسم التمارين لاحقاً — يُضاف هنا بنفس الأسلوب.</div>`;
-}
-
 /* ---------- التوجيه ---------- */
 function route() {
   const [, a, b] = (location.hash || '#/home').split('/');
@@ -173,7 +170,6 @@ function route() {
   if (a === 'videos') { html = viewVideos(); nav = 'videos'; }
   else if (a === 's') { html = viewSeries(b); nav = 'videos'; }
   else if (a === 'muhim') { html = viewMuhim(); nav = 'muhim'; }
-  else if (a === 'tamreen') { html = viewTamreen(); nav = 'tamreen'; }
   else html = viewHome();
   app.innerHTML = html; app.dataset.r = (a || 'home') + '/' + (b || '');
   drawNav(nav);
@@ -183,8 +179,13 @@ function route() {
 }
 function drawNav(active) {
   const p = pendingCount();
-  const it = [['home', 'الرئيسية', 'home', '#/home'], ['videos', 'الفيديوهات', 'play', '#/videos'], ['muhim', 'المهم', 'list', '#/muhim'], ['tamreen', 'التمارين', 'dumb', '#/tamreen']];
-  $('#bnav').innerHTML = it.map(([k, l, i, h]) => `<button class="${active === k ? 'on' : ''}" data-act="go" data-href="${h}">${ico(i)}<span>${l}</span>${k === 'muhim' && p ? `<span class="bd">${p}</span>` : ''}</button>`).join('');
+  const it = [
+    ['home', 'الرئيسية', 'home', 'go', '#/home'],
+    ['videos', 'الفيديوهات', 'play', 'go', '#/videos'],
+    ['muhim', 'المهم', 'list', 'go', '#/muhim'],
+    ['tamreen', 'التمارين', 'dumb', 'open-ext', TAMREEN_URL],
+  ];
+  $('#bnav').innerHTML = it.map(([k, l, i, act, v]) => `<button class="${active === k ? 'on' : ''}" data-act="${act}" data-href="${act === 'go' ? v : ''}" data-url="${act === 'open-ext' ? v : ''}">${ico(i)}<span>${l}</span>${k === 'muhim' && p ? `<span class="bd">${p}</span>` : ''}</button>`).join('');
 }
 
 /* ---------- أفعال ---------- */
@@ -214,7 +215,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'toggle') { const was = isDone(el.dataset.s, el.dataset.e); toggle(el.dataset.s, el.dataset.e); toast(was ? 'أُلغي' : '✓ تمّ'); route(); }
   else if (a === 'filter') { FILTER = el.dataset.f; route(); }
   else if (a === 'manual') { const k = today() + ':' + el.dataset.k; S.manual[k] = !S.manual[k]; save(); toast(S.manual[k] ? '✓ تمّ' : 'أُلغي'); route(); }
-  else if (a === 'wird') location.href = WIRD_URL;
+  else if (a === 'open-ext') { const u = el.dataset.url; if (u) location.href = u; }
   else if (a === 'theme') { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('hub.theme', t); route(); }
 });
 window.addEventListener('hashchange', route);
