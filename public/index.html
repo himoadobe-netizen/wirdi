@@ -29,18 +29,6 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-tab="wird">
-<!-- v37: شاشة دخول بسيطة لوضع «القراءة» المبسّط فقط (اسم + رمز 4 أرقام) — تظهر عبر JS -->
-<div class="lite-gate hidden" id="liteGate" aria-hidden="true">
-  <div class="lg-card">
-    <div class="lg-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></div>
-    <h2>قراءة وِرْدي</h2>
-    <p>أدخل اسمك والرمز للمتابعة</p>
-    <input class="lg-inp" id="lgName" type="text" placeholder="اسمك" autocomplete="name" maxlength="24">
-    <input class="lg-inp" id="lgCode" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="الرمز (4 أرقام)" maxlength="4" autocomplete="off" dir="ltr">
-    <div class="lg-err" id="lgErr">الرمز غير صحيح</div>
-    <button class="lg-go" id="lgGo">دخول</button>
-  </div>
-</div>
 <main class="app">
 
   <!-- ============ الرأس (v21): زر القائمة + الاسم + إحصائيات مختصرة ============ -->
@@ -53,7 +41,6 @@
         <span class="logo sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></span>
         <div class="bt"><b>وِرْدي<em class="demo-tag hidden" id="demoTag">تجريبي</em></b><span class="hdate" id="dateLine"></span></div>
       </div>
-      <span class="lite-streak" id="liteStreak" title="أيام الاستمرار" aria-label="أيام الاستمرار"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 2.4.4 4-1 5.5C9.3 10.2 8 11.6 8 14a4 4 0 0 0 8 .3c0-1.3-.5-2.4-1-3.3 1.8 1 3 2.9 3 5.2a6 6 0 1 1-12 0c0-3.4 2.3-5.4 3.7-7.2C10.9 7.3 12 5.6 12 3z"/></svg><b id="liteStreakN">0</b><small>يوم</small></span>
       <div class="top-act">
         <button class="icon-btn" id="hStats" aria-label="الإحصائيات" title="الإحصائيات">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
@@ -75,16 +62,6 @@
       <div class="dr-head"><b>القائمة</b><button class="icon-btn" id="drClose" aria-label="إغلاق القائمة">✕</button></div>
       <!-- v31: بطاقة المهمة الحالية تُنقل هنا على الجوال (المصحف وحده في الصفحة) -->
       <div class="dr-sec dr-task" id="drTask"></div>
-      <div class="dr-sec">
-        <h3>الأقسام</h3>
-        <nav class="dr-mods" id="modules" aria-label="أقسام المنصة">
-          <button class="mod on" data-mod="wird"><span class="mi">📖</span>وردي</button>
-          <button class="mod" data-mod="road"><span class="mi">🚗</span>رفيق الطريق</button>
-          <button class="mod" data-soon="lessons"><span class="mi">🎓</span>الدروس<em>قريباً</em></button>
-          <button class="mod" data-soon="books"><span class="mi">📚</span>القراءة والكتب<em>قريباً</em></button>
-          <button class="mod" data-soon="follow"><span class="mi">📈</span>المتابعة<em>قريباً</em></button>
-        </nav>
-      </div>
       <div class="dr-sec dr-dup">
         <h3>ورد اليوم <span class="meta" id="drMeta"></span></h3>
         <div class="qtiles dr-tracks" id="qtiles"></div>
@@ -371,15 +348,6 @@
     <ul class="mutlist" id="mutList"></ul>
     <p class="note mutsrc">📍 موضعك في الورد · المس أي موضع لفتحه في المصحف · المصدر: الموسوعة القرآنية quranpedia.net (أرقام الآيات بعدّ مصحف الأوقاف)</p>
     <button class="cta" id="mutOk">حسناً</button>
-  </div>
-</div>
-<div class="soon hidden" id="soon" role="dialog" aria-modal="true" aria-labelledby="soonT">
-  <div class="soon-in surface">
-    <div class="soon-ico" id="soonIco">🎓</div>
-    <span class="soon-tag">قريباً</span>
-    <h3 id="soonT">الدروس</h3>
-    <p id="soonP"></p>
-    <button class="cta" id="soonOk">حسناً — أكمل وردي</button>
   </div>
 </div>
 

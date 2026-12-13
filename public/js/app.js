@@ -6,33 +6,6 @@ import { Player, READERS } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-// v36: وضع «الورد فقط» (موقع مبسّط): هيدر بيوم الاستمرار فقط + المصحف والتسميع والمسارات والمشغّل، بلا إحصائيات ولا رفيق الطريق.
-// يُفعَّل بالنطاق (الموقع الثاني) أو بـ ?wird / ?lite / مسار /w للتجربة والمشاركة.
-const _q = new URLSearchParams(location.search);
-const LITE = _q.has('wird') || _q.has('lite') || /^\/w(\/|$)/.test(location.pathname) || /faqat|wird-?only|only-?wird/i.test(location.hostname);
-if (LITE) document.body.classList.add('lite');
-// رمز دخول «القراءة» المبسّط (4 أرقام) — تعطيه لأصدقائك. غيّره من هنا فقط.
-const LITE_CODE = '1210';
-function liteGate() {
-  if (!LITE) return;
-  const gate = $('#liteGate');
-  if (localStorage.getItem('wirdi.lite.ok') === '1') { gate.classList.add('hidden'); return; }
-  document.body.classList.add('gated');
-  gate.classList.remove('hidden'); gate.setAttribute('aria-hidden', 'false');
-  const name = $('#lgName'), code = $('#lgCode'), err = $('#lgErr');
-  const submit = () => {
-    if (code.value.trim() !== LITE_CODE) { err.classList.add('show'); code.focus(); code.select(); return; }
-    if (!name.value.trim()) { name.focus(); return; }
-    localStorage.setItem('wirdi.lite.name', name.value.trim());
-    localStorage.setItem('wirdi.lite.ok', '1');
-    gate.classList.add('hidden'); gate.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('gated');
-  };
-  $('#lgGo').onclick = submit;
-  [name, code].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
-  code.addEventListener('input', () => err.classList.remove('show'));
-  setTimeout(() => name.focus(), 60);
-}
 const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 const fmtG = new Intl.DateTimeFormat('ar-LY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtS = new Intl.DateTimeFormat('ar-LY-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -255,7 +228,6 @@ function renderHeader() {
   $('#demoTag').classList.toggle('hidden', !st.demo);
   $('#todayMin').textContent = Math.round((st.time[T()] || 0) / 60);
   const bn = $('#bestN'); if (bn) bn.textContent = Math.max(st.bestStreak || 0, streak());
-  const ls = $('#liteStreakN'); if (ls) ls.textContent = streak();
 }
 
 /* ---- القائمة الجانبية (v21): الأقسام + مسارات اليوم + الأدوات ---- */
@@ -1292,21 +1264,6 @@ function setTheme(t, silent) {
   if (!silent) { renderAll(); if (F.open) renderFocus(); toast(t === 'dark' ? 'الوضع الليلي 🌙' : 'الوضع النهاري ☀️'); }
 }
 
-/* ---- الأقسام القادمة: بطاقة «قريباً» لا تعطّل الاستخدام ---- */
-const SOON = {
-  lessons: { ico: '🎓', t: 'الدروس', p: 'دروس منظّمة في التجويد والتفسير ومتون الحفظ، مرتبطة بوردك اليومي. القسم قيد التجهيز للمرحلة القادمة.' },
-  books: { ico: '📚', t: 'القراءة والكتب', p: 'مكتبة قراءة هادئة مع متابعة الصفحات والإنجاز اليومي. القسم قيد التجهيز للمرحلة القادمة.' },
-  follow: { ico: '📈', t: 'المتابعة', p: 'متابعة مع معلّم أو مجموعة، وتقارير أسبوعية لتقدّمك. القسم قيد التجهيز للمرحلة القادمة.' },
-};
-function openSoon(k) {
-  const x = SOON[k]; if (!x) return;
-  $('#soonIco').textContent = x.ico; $('#soonT').textContent = x.t; $('#soonP').textContent = x.p;
-  $('#soon').classList.remove('hidden');
-  $('#soonOk').focus();
-}
-function closeSoon() { $('#soon').classList.add('hidden'); }
-
-
 /* ======================= الترحيل التلقائي المرن ======================= */
 // يوم فائت دون إتمام: لا قفل ولا تصفير للاستمرار. يُوزَّع ما فات (أسطر الحفظ والمراجعة) بالتساوي على اليوم والغد،
 // بحدّ أقصى ضعف الكمية اليومية لكل يوم. الموضع نفسه لا يضيع لأن الحفظ يتقدّم بالمؤشر لا بالتاريخ.
@@ -1610,8 +1567,6 @@ async function boot() {
   // الوضع المحفوظ (أو تفضيل النظام) يُطبَّق قبل أول رسم؛ ورق المصحف يتبعه
   if (st.settings.paper !== (theme() === 'dark' ? 'night' : 'beige') && localStorage.getItem('wirdi.theme')) setTheme(theme(), true);
   $('#themeBtn').onclick = () => setTheme(theme() === 'dark' ? 'light' : 'dark');
-  $$('#modules [data-soon]').forEach((b) => (b.onclick = () => { closeDrawer(); openSoon(b.dataset.soon); }));
-  $$('#modules [data-mod]').forEach((b) => (b.onclick = () => switchTab(b.dataset.mod)));
   $('#hStats').onclick = () => switchTab('stats');
   $$('#bnav [data-bn]').forEach((b) => (b.onclick = () => {
     const k = b.dataset.bn;
@@ -1636,14 +1591,11 @@ async function boot() {
     switchTab(g);
   }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
-  $('#soonOk').onclick = closeSoon;
-  $('#soon').onclick = (e) => { if (e.target.id === 'soon') closeSoon(); };
   $$('[data-open=plan]').forEach((b) => (b.onclick = () => switchTab('plan')));
   $$('[data-back]').forEach((b) => (b.onclick = () => switchTab('wird')));
   initPlan();
   initFocus();
   initRoad();
-  liteGate();
   rollover();
   renderAll();
   if (!st.setupDone) openWizard();
@@ -1668,7 +1620,6 @@ async function boot() {
       else if (k === 'arrowright' || k === 'pageup') { e.preventDefault(); fPage(-1); }
       return;
     }
-    if (!$('#soon').classList.contains('hidden')) { if (k === 'escape') closeSoon(); return; }
     if (wz) return;
     if (k === 'f' || k === 'ب') { e.preventDefault(); openFocus(); }
     else if (k === ' ' && !e.target.closest?.('button')) { e.preventDefault(); player.toggle(); }
