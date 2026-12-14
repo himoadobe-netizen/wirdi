@@ -1129,6 +1129,7 @@ body[data-tab=stats] .shell-top,body[data-tab=plan] .shell-top{display:block}
 /* ===== تبويبات مجموعات الإعدادات ===== */
 .plan-tabs{margin:0 0 12px;padding:10px 0 8px;position:sticky;top:0;z-index:6;background:linear-gradient(var(--bg) 78%,transparent);flex-wrap:wrap}
 .plan-tabs button{flex:1 1 auto;white-space:nowrap}
+.plan-save-bar{margin-top:16px;padding-bottom:10px}
 #v-plan[data-pg] .stack > .card{display:none}
 #v-plan[data-pg=save] .stack > .card[data-g=save],
 #v-plan[data-pg=review] .stack > .card[data-g=review],

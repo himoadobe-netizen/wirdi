@@ -1028,7 +1028,7 @@ function finishWizard() {
   for (const k of ['asc', 'desc']) if (old[k].from !== wz.tracks[k].from || old[k].to !== wz.tracks[k].to || !st.tpos[k]) { st.tpos[k] = null; (st.thist ||= {})[k] = []; }
   st.cursor = wz.c; st.setupDone = true; st.since ||= T();
   persist(); closeWizard(); ahead = false; curTab = null;
-  toast('جاهز — بسم الله نبدأ'); renderAll(); initPlan(); switchTab('wird');
+  toast('جاهز — بسم الله نبدأ'); renderAll(); initPlan(); goWird();
 }
 
 /* ======================= الخطة والإعدادات ======================= */
@@ -1115,7 +1115,23 @@ function initPlan() {
       const keep = st.settings; st = defaults(); st.settings = keep; st.setupDone = true;
     } else if (st.segments.length && !confirm('نقل موضع الحفظ إلى ' + M.describePos(c) + '؟ (يبقى سجلّك ومراجعاتك كما هي)')) return;
     st.cursor = c; st.since ||= T(); persist(); ahead = false; curTab = null;
-    toast('تم تعيين نقطة البداية'); renderAll(); switchTab('wird');
+    toast('تم تعيين نقطة البداية'); renderAll(); goWird();
+  };
+
+  $('#planSaveGo').onclick = () => {
+    const p = +$('#pPage').value, l = +$('#pLine').value;
+    if (p >= 1 && p <= 612) {
+      const c = M.ayahAtLine(M.idx(p, l >= 1 && l <= 15 ? l : 1));
+      if (c) st.cursor = c;
+    } else if (!st.cursor || +sel.value !== st.cursor.s || +ay.value !== st.cursor.a) {
+      if (!st.cursor || confirm('حفظ موضع البداية الجديد (' + M.describePos({ s: +sel.value, a: +ay.value }) + ') والبدء؟')) {
+        st.cursor = { s: +sel.value, a: +ay.value };
+      }
+    }
+    st.setupDone = true; st.since ||= T();
+    persist(); ahead = false; curTab = null;
+    renderAll(); toast('تم حفظ التعديلات — بسم الله نبدأ ✓');
+    goWird();
   };
 
   $('#sLines').oninput = (e) => { st.settings.linesPerDay = +e.target.value; $('#sLinesV').textContent = e.target.value; };
@@ -1301,6 +1317,12 @@ function renderStats() {
 }
 
 /* ======================= التنقل ======================= */
+function goWird() {
+  switchTab('wird');
+  if (EMBED === 'plan' && window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: 'wirdi-go-wird' }, '*'); } catch (e) { /* */ }
+  }
+}
 function switchTab(tab) {
   if (tab === 'wird') lastTab = 'wird';
   closeDrawer();
