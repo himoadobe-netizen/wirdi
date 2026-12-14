@@ -2,7 +2,7 @@
 // • يحلّ محلّ SW وِرْدي القديم الذي كان على الجذر (نفس المسار /sw.js): يمسح كاشات وِرْدي القديمة wirdi-v1..v39
 //   (وِرْدي الجديد له SW خاص في /wird/ بكاشات wirdi-v40 فما فوق، فلا تُمسّ).
 // • الشبكة أولاً لملفات التطبيق مع الرجوع للكاش دون اتصال. لا يتدخّل في /wird/ ولا الصوت ولا الـAPI.
-const V = 'hub-v13';
+const V = 'hub-v14';
 const SHELL = ['./', './index.html', './css/app.css', './js/app.js', './js/gate.js', './data/series.json', './data/adhkar.json', './manifest.json', './img/mark.svg', './icons/icon-192.png'];
 const OLD_WIRDI = /^wirdi-v(\d+)(-img|-font)?$/;
 

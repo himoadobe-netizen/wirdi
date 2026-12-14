@@ -33,7 +33,7 @@
 
   /* ============================ الحساب والسحابة ============================ */
   var TABLES = [
-    { t: 'wirdi_state', k: 'wirdi.v1', empty: function (o) { return !(o.segments && o.segments.length) && !Object.keys(o.log || {}).length; } },
+    { t: 'wirdi_state', k: 'wirdi.v1', empty: function (o) { return !!o.demo || (!(o.segments && o.segments.length) && !Object.keys(o.log || {}).length); } },   // العرض التجريبي يُعدّ فارغاً
     { t: 'hub_state', k: 'hub.v1', empty: function (o) {
       var d = o.discipline || {};
       return !Object.keys(o.done || {}).length && !(o.personal || []).length && !(o.customSeries || []).length && !Object.keys(o.adhkar || {}).length &&
@@ -95,6 +95,7 @@
     async function push() { var ts = await rput(sp.t, local); setMeta(sp.k, { syncedAt: ts, pushedMs: snapAt }); return 'pushed'; }
     if (!remote) return localEmpty ? 'none' : await push();
     if (localEmpty) return adopt(sp, remote, snapAt);
+    if (sp.empty(remote.data)) return await push();                           // السحابة تجريبية/فارغة وعندي بيانات حقيقية
     if (stable(local) === stable(remote.data)) { setMeta(sp.k, { syncedAt: remote.updated_at, pushedMs: snapAt, mt: Math.min(m.mt || 0, snapAt) }); return 'same'; }
     if (m.syncedAt === remote.updated_at) return await push();                 // السحابة لم تتغيّر منذ آخر مزامنة ← تعديلي محلي
     var dirty = (m.mt || 0) > (m.pushedMs || 0), rts = Date.parse(remote.updated_at);
@@ -160,10 +161,19 @@
     for (i = 0; i < TABLES.length; i++) if (TABLES[i].k === k) { touch(TABLES[i]); return; }
   };
 
+  function autoRecover() {
+    var changed = false;
+    TABLES.forEach(function (sp) {
+      var cur = jparse(ls(sp.k)), bk = jparse(ls(BACKUP + sp.k));
+      if (bk && !sp.empty(bk) && (!cur || sp.empty(cur))) { localStorage.setItem(sp.k, JSON.stringify(bk)); changed = true; }   // setItem ← يُعلَّم ويُرفع
+    });
+    return changed;
+  }
   var booted = false;
   function bootCloud() {                                    // سحب/دفع عند الفتح وعند العودة للتطبيق وعند عودة الاتصال
     if (booted || window !== window.top || !cloudOn()) return;
     booted = true;
+    if (autoRecover() && !recentReload()) { markReload(); location.reload(); return; }
     var lastRun = 0;
     function run() { if (Date.now() - lastRun < 30000) return; lastRun = Date.now(); syncAll({ reload: true }).catch(noop); }
     setTimeout(run, 700);
