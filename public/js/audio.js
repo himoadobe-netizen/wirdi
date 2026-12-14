@@ -36,6 +36,8 @@ async function fetchMq3(r, s, nAyat) {
 /** سيرفرات الصوت بلا CORS ← لا يمكن معالجة الصوت (الصدى) مباشرة؛ نمرّره عبر نفس الموقع:
  *  Netlify (`_redirects`) أو tools/serve.py محلياً، فقط عند تفعيل الصدى. */
 const PROXY = [['https://mushaf.awqaf.gov.ly/quran-audio/', '/aud/awqaf/'], ['https://audio.mushaf-qaloon.com/', '/aud/mq/']];
+/** الصدى يحتاج وكيلاً على الخادم (Netlify `_redirects` أو serve.py). على GitHub Pages لا وكيل ← يُعطَّل كي لا يُقطع الصوت. */
+export const CAN_ECHO = !/\.github\.io$/i.test(location.hostname);
 const viaProxy = (u) => { for (const [a, b] of PROXY) if (u && u.startsWith(a)) return new URL(b + u.slice(a.length), location.href).href; return u; };
 /** نبضة صدى مصطنعة (ضجيج يتلاشى أُسّياً) — تشبه صدى المسجد */
 function impulse(ctx, sec = 2.6, decay = 2.4) {
@@ -282,6 +284,7 @@ export class Player {
 
   /** الصدى: on/off وقوته 0–100. أول تفعيل يبني مسار WebAudio (جاف + صدى) ويحوّل الملف الحالي للمرور عبر الموقع */
   setEcho(on, amt = this.echo.amt, user = false) {
+    if (on && !CAN_ECHO) { if (user) this.hooks.toast && this.hooks.toast('الصدى غير متاح على هذا الموقع (يحتاج خادماً)'); on = false; }
     this.echo = { on: !!on, amt: Math.max(0, Math.min(100, Math.round(amt))) };
     if (this.echo.on && !this.fx && user) this.buildFx();
     if (this.fx) {

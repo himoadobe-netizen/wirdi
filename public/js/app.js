@@ -395,6 +395,7 @@ function aiSummary() {
 async function aiAsk() {
   const out = $('#aiOut'), btn = $('#aiAsk');
   out.classList.remove('hidden'); out.textContent = '… يفكّر'; btn.disabled = true;
+  if (/\.github\.io$/i.test(location.hostname)) { out.textContent = 'المخطط الذكي غير متاح على هذا الموقع (يحتاج خادماً).'; btn.disabled = false; return; }
   try {
     const res = await fetch('/api/gemini', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: aiSummary() }) });
     const j = await res.json();

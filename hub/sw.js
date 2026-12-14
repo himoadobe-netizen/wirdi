@@ -2,7 +2,7 @@
 // • يحلّ محلّ SW وِرْدي القديم الذي كان على الجذر (نفس المسار /sw.js): يمسح كاشات وِرْدي القديمة wirdi-v1..v39
 //   (وِرْدي الجديد له SW خاص في /wird/ بكاشات wirdi-v40 فما فوق، فلا تُمسّ).
 // • الشبكة أولاً لملفات التطبيق مع الرجوع للكاش دون اتصال. لا يتدخّل في /wird/ ولا الصوت ولا الـAPI.
-const V = 'hub-v8';
+const V = 'hub-v9';
 const SHELL = ['./', './index.html', './css/app.css', './js/app.js', './data/series.json', './data/adhkar.json', './manifest.json', './img/mark.svg', './icons/icon-192.png'];
 const OLD_WIRDI = /^wirdi-v(\d+)(-img|-font)?$/;
 
@@ -23,7 +23,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;                                  // يوتيوب والخطوط وغيرها: شبكة مباشرة
-  if (/^\/(wird|aud|api)\//.test(url.pathname) || url.pathname.startsWith('/.netlify/')) return;
+  const rel = url.pathname.slice(new URL(self.registration.scope).pathname.length);   // نسبةً لنطاق الـSW (الجذر أو /wirdi/)
+  if (/^(wird|aud|api)\//.test(rel) || url.pathname.startsWith('/.netlify/')) return;
   e.respondWith(
     fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(V).then((c) => c.put(req, copy)); }

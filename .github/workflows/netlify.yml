@@ -5,13 +5,11 @@ name: Deploy to Netlify (wirdi-himo)
 # العرض: قرار المستخدم (2026-12-11) «خليها ديما ميك ببلش» — الموقع عام دائماً، وكل رفع إلى main يظهر فيه مباشرة.
 # لذلك نلغي حماية تسجيل الدخول بعد كل نشر ونتحقق أن الصفحتين تفتحان (200)، وإلا يفشل التشغيل.
 # (حُذفت مهمة الموقع الثاني wirdi-faqat: قرار المستخدم v39 — رابط واحد.)
+# ⚠️ موقوف تلقائياً (2026-12-14): حساب Netlify استنفد رصيده («Account credit usage exceeded — new deploys are blocked»)،
+# والنشر الأساسي صار على GitHub Pages (.github/workflows/pages.yml). يبقى هذا الملف للتشغيل اليدوي فقط
+# (Actions ← Run workflow) إن عاد الرصيد؛ لإعادة النشر التلقائي أعِد كتلة push هنا:
+#   push: { branches: [main], paths-ignore: ['PROJECT_MAP.md', 'CLAUDE.md', 'tools/**'] }
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'PROJECT_MAP.md'
-      - 'CLAUDE.md'
-      - 'tools/**'
   workflow_dispatch:
 
 concurrency:
