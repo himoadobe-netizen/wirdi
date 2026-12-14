@@ -233,11 +233,12 @@
   function sleep(ms, v) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms); }); }
   var MSGS = {
     confirm: 'أُرسلت رسالة تأكيد إلى بريدك — افتحها مرة واحدة، ثم تعمل المزامنة تلقائياً. (وإن كان الحساب موجوداً بكلمة مرور أخرى فلن يدخل بهذا الرمز.)',
+    rate: 'وصلتَ إلى حدّ رسائل البريد في Supabase (رسالتان كل ساعة). تعمل محلياً الآن — اكتب الرمز مرة أخرى بعد ساعة، أو عطّل «Confirm email» من لوحة Supabase فيعمل فوراً.',
     offline: 'لا يوجد اتصال — تعمل محلياً الآن وتتزامن بياناتك تلقائياً عند عودة الإنترنت.'
   };
   async function afterPin(p) {
     busy = true; box.classList.add('busy'); msg('جارٍ الاتصال بحسابك…');
-    var note = '', adoptedAny = false, st;
+    var note = '', adoptedAny = false, retry = false, st;
     try {
       lsSet(CRED, JSON.stringify({ e: CLOUD.email, p: await derive(p) }));
       st = await Promise.race([ensureSession(jparse(ls(CRED)).p, true), sleep(15000, 'offline')]);
@@ -247,11 +248,12 @@
         adoptedAny = (res || []).join().indexOf(':adopted') >= 0;
       } else if (st === 'confirm') note = MSGS.confirm;
       else if (st === 'offline') note = MSGS.offline;
-      else note = 'تعذّر الدخول للحساب (' + String(st).replace(/^error:/, '') + ') — تعمل محلياً الآن.';
+      else { var em = String(st).replace(/^error:/, ''); note = /rate limit/i.test(em) ? MSGS.rate : 'تعذّر الدخول للحساب (' + em + ') — تعمل محلياً الآن.'; retry = true; }
     } catch (e) { note = MSGS.offline; }
     if (adoptedAny) { markReload(); location.reload(); return; }
-    if (note) { box.classList.remove('busy'); msg(note, false); await sleep(note === MSGS.offline ? 2200 : 6500); }
+    if (note) { box.classList.remove('busy'); msg(note, false); await sleep(note === MSGS.offline ? 2200 : 8000); }
     unlock();
+    if (retry) store.del();                       // فشل لا يُصلحه الانتظار وحده: يُطلب الرمز في الفتح التالي لإعادة المحاولة
   }
   function check() {
     if (h(SALT + pin) === HASH) {

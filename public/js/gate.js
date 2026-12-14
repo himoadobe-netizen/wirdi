@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   var KEY = 'wirdi.gate.v2', HASH = '2a49e1100fde1', SALT = 'wirdi-gate:';
-  var CLOUD = { url: 'https://mcmjjfutaqbvwfzjrect.supabase.co', anon: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jbWpqZnV0YXFidndmempyZWN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzEwODEsImV4cCI6MjExMjQwNzA4MX0._jhhDCBQGLaLwlv-c9H2TzkzfDUl6nmtwTCpTJEv1vk', email: 'abdarhemsheet@gmail.com' };
+  var CLOUD = { url: 'https://lnipyhvrrluusplhewiz.supabase.co', anon: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuaXB5aHZycmx1dXNwbGhld2l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzI1NDgsImV4cCI6MjExMjg0ODU0OH0.WdSeXQ9BFUTxXkqxUzzkSMMuva8ZnkK9y8rstOdaaJY', email: 'abdarhemsheet@gmail.com' };
   var AUTH = 'wirdi.auth', CRED = 'wirdi.cloud.cred', META = 'wirdi.cloud.meta', LAST = 'wirdi.cloud.last', BACKUP = 'wirdi.cloud.backup.';
   var noop = function () {};
 
@@ -233,11 +233,12 @@
   function sleep(ms, v) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms); }); }
   var MSGS = {
     confirm: 'أُرسلت رسالة تأكيد إلى بريدك — افتحها مرة واحدة، ثم تعمل المزامنة تلقائياً. (وإن كان الحساب موجوداً بكلمة مرور أخرى فلن يدخل بهذا الرمز.)',
+    rate: 'وصلتَ إلى حدّ رسائل البريد في Supabase (رسالتان كل ساعة). تعمل محلياً الآن — اكتب الرمز مرة أخرى بعد ساعة، أو عطّل «Confirm email» من لوحة Supabase فيعمل فوراً.',
     offline: 'لا يوجد اتصال — تعمل محلياً الآن وتتزامن بياناتك تلقائياً عند عودة الإنترنت.'
   };
   async function afterPin(p) {
     busy = true; box.classList.add('busy'); msg('جارٍ الاتصال بحسابك…');
-    var note = '', adoptedAny = false, st;
+    var note = '', adoptedAny = false, retry = false, st;
     try {
       lsSet(CRED, JSON.stringify({ e: CLOUD.email, p: await derive(p) }));
       st = await Promise.race([ensureSession(jparse(ls(CRED)).p, true), sleep(15000, 'offline')]);
@@ -247,11 +248,12 @@
         adoptedAny = (res || []).join().indexOf(':adopted') >= 0;
       } else if (st === 'confirm') note = MSGS.confirm;
       else if (st === 'offline') note = MSGS.offline;
-      else note = 'تعذّر الدخول للحساب (' + String(st).replace(/^error:/, '') + ') — تعمل محلياً الآن.';
+      else { var em = String(st).replace(/^error:/, ''); note = /rate limit/i.test(em) ? MSGS.rate : 'تعذّر الدخول للحساب (' + em + ') — تعمل محلياً الآن.'; retry = true; }
     } catch (e) { note = MSGS.offline; }
     if (adoptedAny) { markReload(); location.reload(); return; }
-    if (note) { box.classList.remove('busy'); msg(note, false); await sleep(note === MSGS.offline ? 2200 : 6500); }
+    if (note) { box.classList.remove('busy'); msg(note, false); await sleep(note === MSGS.offline ? 2200 : 8000); }
     unlock();
+    if (retry) store.del();                       // فشل لا يُصلحه الانتظار وحده: يُطلب الرمز في الفتح التالي لإعادة المحاولة
   }
   function check() {
     if (h(SALT + pin) === HASH) {

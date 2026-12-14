@@ -70,8 +70,8 @@ const save = () => { updateTodayDiscipline(); localStorage.setItem(KEY, JSON.str
 { const ks = Object.keys(S.adhkar || {}).sort(); while (ks.length > 35) delete S.adhkar[ks.shift()]; }
 
 /* ---------- حسابي والمزامنة السحابية (Supabase الموحد لرحلتي + وِرْدي) ---------- */
-const SUPA_URL = 'https://mcmjjfutaqbvwfzjrect.supabase.co';
-const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jbWpqZnV0YXFidndmempyZWN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzEwODEsImV4cCI6MjExMjQwNzA4MX0._jhhDCBQGLaLwlv-c9H2TzkzfDUl6nmtwTCpTJEv1vk';
+const SUPA_URL = 'https://lnipyhvrrluusplhewiz.supabase.co';
+const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuaXB5aHZycmx1dXNwbGhld2l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzI1NDgsImV4cCI6MjExMjg0ODU0OH0.WdSeXQ9BFUTxXkqxUzzkSMMuva8ZnkK9y8rstOdaaJY';
 const AUTH_KEY = 'wirdi.auth';
 const readAuth = () => { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { return null; } };
 const writeAuth = (a) => a ? localStorage.setItem(AUTH_KEY, JSON.stringify(a)) : localStorage.removeItem(AUTH_KEY);
