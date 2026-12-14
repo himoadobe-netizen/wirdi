@@ -45,7 +45,7 @@ def supa():
 def render(c):
     url, anon = supa()
     src = open(TEMPLATE, encoding="utf-8").read()
-    for k, v in (("__HASH__", c["hash"]), ("__URL__", url), ("__ANON__", anon), ("__EMAIL__", c.get("email", ""))):
+    for k, v in (("__HASH__", c["hash"]), ("__URL__", url), ("__ANON__", anon)):
         assert k in src, k
         src = src.replace(k, v)
     return src
@@ -67,7 +67,7 @@ def main():
         bad = [os.path.relpath(p, ROOT) for p in OUTS if not os.path.isfile(p) or open(p, encoding="utf-8").read() != out]
         if bad:
             print("[ERROR] out of sync with tools/gate_config.json + template:", ", ".join(bad), "- run: python tools/set_pin.py --regen"); sys.exit(1)
-        print("gate files match config (cloud %s)" % ("ON: " + c.get("email", "") if c.get("email") else "OFF - no email set")); return
+        print("gate files match config (cloud accounts: name + code, project %s)" % supa()[0]); return
     if a == ["--regen"]:
         pass
     elif len(a) == 2 and a[0] == "--email":
@@ -81,7 +81,7 @@ def main():
     else:
         sys.exit(__doc__)
     write_all(c)
-    print("تم. السحابة: %s | الملفان:" % (c.get("email") or "معطّلة (لا بريد)"))
+    print("تم. الملفان:")
     for p in OUTS:
         print("  ", os.path.relpath(p, ROOT))
 

@@ -1151,3 +1151,6 @@ html.embed-plan [data-back]{display:none!important}
 /* زر وضع التركيز في شريط المهمة (v40) */
 .ts-focus{display:grid;place-items:center;color:#fff;background:var(--accent);border-color:var(--accent)}
 .ts-focus:active{transform:scale(.95)}
+
+/* v41: الحساب والمزامنة صارت من إعدادات «رحلتي» (اسم + رمز) — بطاقة البريد القديمة مخفية */
+#syncCard{display:none!important}

@@ -583,16 +583,16 @@ function viewSettings() {
   const sRow = (s) => { const st = stats(s); const arm = ARMED === s.id;
     return `<div class="set-row"><span class="sr-t"><b>${esc(s.title)}</b><small>${st.n} من ${st.total} · ${st.pct}%</small></span>
       <button class="mini-btn danger ${arm ? 'armed' : ''}" data-act="reset-series" data-s="${s.id}">${arm ? 'تأكيد التصفير' : 'تصفير'}</button></div>`; };
-  const authCard = u
-    ? `<div class="card"><h3>👤 حسابي والمزامنة (متصل ✓)</h3>
-        <p>مسجّل الدخول بـ: <b dir="ltr">${esc(u.email)}</b></p>
-        <div class="seg" style="margin-bottom:10px"><button class="on" data-act="supa-push">⬆️ حفظ للسحابة</button><button data-act="supa-pull">⬇️ استرجاع من السحابة</button></div>
-        <button class="row-btn danger" data-act="supa-out"><span>تسجيل الخروج من الحساب</span></button></div>`
-    : `<div class="card"><h3>👤 حسابي (تسجيل الدخول للمزامنة)</h3>
-        <p>سجّل بإيميلك ورمز من اختيارك لتفتح حسابك من أي جهاز وتكمل إحصائياتك ووِرْدك.</p>
-        <input class="inp" id="hubEmail" type="email" placeholder="البريد الإلكتروني" dir="ltr" style="margin-bottom:8px">
-        <input class="inp" id="hubPass" type="password" placeholder="الرمز / كلمة المرور (6 أحرف فأكثر)" dir="ltr" style="margin-bottom:10px">
-        <div class="seg"><button class="on" data-act="supa-in">دخول</button><button data-act="supa-up">حساب جديد</button></div></div>`;
+  const acctName = window.WirdiCloud && WirdiCloud.account(), lastSync = window.WirdiCloud && WirdiCloud.last();
+  const authCard = acctName
+    ? `<div class="card"><h3>👤 حسابي (متصل ✓)</h3>
+        <p>الاسم: <b>${esc(acctName)}</b><br>بياناتك تتزامن تلقائياً مع أي جهاز تدخل منه بنفس الاسم والرمز.${lastSync && lastSync.at ? `<br><small>آخر مزامنة: ${new Date(lastSync.at).toLocaleString('ar-LY-u-nu-latn')}</small>` : ''}</p>
+        <div class="seg"><button class="on" data-act="acct-sync">🔄 مزامنة الآن</button><button data-act="acct-out">خروج من الحساب</button></div></div>`
+    : `<div class="card"><h3>👤 حسابي</h3>
+        <p>اكتب اسمك ورمزاً من 4 أرقام. أول مرة يُنشأ حسابك، وعلى أي جهاز آخر نفس الاسم والرمز يُظهر بياناتك نفسها.</p>
+        <input class="inp" id="acctName" type="text" placeholder="اسمك (مثلاً: عبد الرحيم)" autocomplete="name" style="margin-bottom:8px">
+        <input class="inp" id="acctPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="الرمز (4 أرقام)" dir="ltr" style="margin-bottom:10px">
+        <div class="seg"><button class="on" data-act="acct-go">دخول / إنشاء حساب</button></div></div>`;
   return `${topBar('الإعدادات الشاملة')}
     ${authCard}
     <div class="card"><h3>الإحصائيات والأرشيف</h3>
@@ -769,6 +769,25 @@ document.addEventListener('click', (ev) => {
     cs.eps.push({ id: m[1], t: title });
     save(); toast('أُضيف الفيديو بنجاح ✓'); route();
   }
+  else if (a === 'acct-go') {
+    const nm = ($('#acctName')?.value || '').trim(), pn = ($('#acctPin')?.value || '').trim();
+    if (nm.length < 2) return toast('اكتب اسمك');
+    if (!/^\d{4,8}$/.test(pn)) return toast('الرمز أرقام فقط (4 أرقام)');
+    if (!window.WirdiCloud) return toast('المزامنة غير متاحة');
+    el.disabled = true; el.textContent = '… لحظة';
+    (async () => {
+      let r = await WirdiCloud.login(nm, pn);
+      if (r === 'none') r = await WirdiCloud.register(nm, pn);
+      const M = { ok: 'تم الدخول ✓ بياناتك تتزامن الآن', created: 'تم إنشاء حسابك ✓ وحُفظت بياناتك في السحابة', bad: 'الرمز غير صحيح لهذا الاسم', taken: 'هذا الاسم مستخدم برمز آخر',
+        locked: 'محاولات كثيرة — جرّب بعد 15 دقيقة', offline: 'لا يوجد اتصال بالإنترنت', invalid: 'تحقق من الاسم والرمز', nocrypto: 'هذا المتصفح لا يدعم التشفير المطلوب' };
+      toast(M[r] || ('تعذّر: ' + r)); route();
+    })();
+  }
+  else if (a === 'acct-sync') {
+    if (!window.WirdiCloud) return;
+    WirdiCloud.sync().then((r) => { const j = (r || []).join(); toast(/error|noauth/.test(j) ? 'تعذّرت المزامنة الآن' : 'تمت المزامنة ✓'); route(); }).catch(() => toast('تعذّرت المزامنة الآن'));
+  }
+  else if (a === 'acct-out') { if (window.WirdiCloud) WirdiCloud.logout(); toast('خرجت من الحساب — بياناتك باقية على هذا الجهاز'); route(); }
   else if (a === 'supa-in' || a === 'supa-up') {
     const em = ($('#hubEmail')?.value || '').trim(), pw = $('#hubPass')?.value || '';
     if (!em || pw.length < 6) return toast('أدخل الإيميل وكلمة مرور (6 أحرف فأكثر)');
