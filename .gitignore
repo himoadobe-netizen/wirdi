@@ -23,3 +23,6 @@ Thumbs.db
 tools/.cache_wqaf/
 tools/out/
 tools/.cache_fonts/
+
+# ناتج بناء الموقع الموحّد (tools/build_site.py)
+dist/

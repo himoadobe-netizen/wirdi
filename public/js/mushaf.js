@@ -229,20 +229,21 @@ export function ayahLengths(s) {
 }
 
 /** مقطع اليوم في مسار مراجعة (صاعد/نازل) والموضع التالي له */
-export function trackChunk(tr, pos, n, a1x) {
+export function trackChunk(tr, pos, n, a1x, byThumn = false) {
   const p = pos || { s: tr.from, a: 1, cycle: 1 };
-  const w = extendTo(buildWird({ s: p.s, a: p.a }, n), a1x);
+  const w = extendTo(buildWird({ s: p.s, a: p.a }, n, byThumn), a1x);
   const dir = Math.sign(tr.to - tr.from);
-  let next;
+  let next, cycled = false;
   if (w.a1 < surah(p.s).ayat) next = { s: p.s, a: w.a1 + 1, cycle: p.cycle };
   else {
     const s2 = p.s + dir;
     const past = dir === 0 || s2 < 1 || s2 > 114 || (dir < 0 ? s2 < tr.to : s2 > tr.to);
+    if (past) cycled = true;
     next = past ? { s: tr.from, a: 1, cycle: (p.cycle || 1) + 1 } : { s: s2, a: 1, cycle: p.cycle };
   }
   // نسبة التقدّم داخل المسار بعدد السور
   const span = Math.abs(tr.to - tr.from) + 1, done = Math.abs(p.s - tr.from);
-  return { w, next, pos: p, pct: Math.round(((done + (w.a0 - 1) / surah(p.s).ayat) / span) * 100) };
+  return { w, next, cycled, pos: p, pct: Math.round(((done + (w.a0 - 1) / surah(p.s).ayat) / span) * 100) };
 }
 
 /**

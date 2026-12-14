@@ -1,6 +1,7 @@
 """خادم محلي لتطبيق وِرْدي يدعم طلبات Range (لازمة للقفز داخل ملفات الصوت).
 python -m http.server لا يدعمها، فيتعذّر القفز إلى آية في منتصف السورة.
-الاستعمال: python tools/serve.py [المنفذ=4500]   (من جذر المشروع؛ يخدم مجلد public)
+الاستعمال: python tools/serve.py [المنفذ=4500]          (من جذر المشروع؛ يخدم مجلد public = وِرْدي وحده)
+           python tools/serve.py 4700 --site          (الموقع الموحّد كما على الإنترنت: «رحلتي» على / ووِرْدي على /wird/)
 """
 import os, re, sys, http.client
 from urllib.parse import urlsplit
@@ -9,6 +10,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4500
+SITE = "--site" in sys.argv                      # وضع الموقع الموحّد (hub على الجذر + public على /wird/)
+HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hub")
 
 
 # مثل _redirects في Netlify: الصوت عبر نفس الموقع (لازم للصدى لأن السيرفرات الأصلية بلا CORS)
@@ -16,6 +19,15 @@ PROXY = {"/aud/awqaf/": "https://mushaf.awqaf.gov.ly/quran-audio/", "/aud/mq/": 
 
 
 class RangeHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        if SITE:
+            p = urlsplit(path).path
+            if p == "/wird" or p.startswith("/wird/"):
+                self.directory = os.path.abspath(ROOT); path = path[len("/wird"):] or "/"
+            else:
+                self.directory = os.path.abspath(HUB)
+        return super().translate_path(path)
+
     def do_GET(self):
         for pre, up in PROXY.items():
             if self.path.startswith(pre):

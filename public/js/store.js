@@ -38,6 +38,7 @@ export function defaults() {
         asc: { on: true, from: 40, to: 31, lines: 8 },    // صاعدة: من غافر نحو موضع الحفظ
         desc: { on: true, from: 41, to: 46, lines: 8 },   // نازلة: الاتجاه المعاكس
       },
+      tracksByThumn: false, // بناء الصاعدة والنازلة على حدود الأثمان مثل الحفظ الجديد
     },
     tpos: { asc: null, desc: null, far: null },   // موضع كل مسار مراجعة {s, a, cycle} — والبعيدة {id, cycle}
     thist: { asc: [], desc: [] },      // سجل وحدات المسارين (لبلوكات التأكيد التراكمي) [{s,a0,a1,n}]

@@ -319,7 +319,7 @@ function cumulParts(H, salt) {
 }
 const nearHist = (date) => st.segments.filter((s) => s.date < date).sort((a, b) => a.id - b.id);
 
-/** المراجعة البعيدة: تُفعّل عند ¾ الجزء (225 سطراً من 300)، وتأخذ مقاطع متدرجة من بداية الجزء نحو آخره ثم تعود */
+/** المراجعة البعيدة: تُفعّل عند ¾ الجزء (225 سطراً من 300)، وتغطي جميع الأجزاء المحفوظة السابقة (خارج التأكيد القريب) بأولوية المستحق والضعيف */
 function farState(date) {
   const segs = nearHist(date), lin = [], start = [];
   let L = 0;
@@ -327,17 +327,29 @@ function farState(date) {
   let ready = -1;
   lin.forEach((x, j) => { if (x >= JUZ_READY) ready = j; });
   const cur = Math.max(0, lin.length - 1);
-  const idle = { parts: [], have: lin[cur] || 0, need: JUZ_READY, juz: cur + 1 };
+  const idle = { parts: [], have: lin[cur] || 0, need: JUZ_READY, juz: cur + 1, poolLen: 0, dueLen: 0 };
   if (ready < 0) return idle;
   const b = blocks(segs), skip = new Set([...(b.last || []), ...b.open].map((s) => s.id));   // ما زال في التأكيد القريب
-  const pool = segs.slice(start[ready]).filter((s) => !skip.has(s.id));
+  const pool = segs.filter((s) => !skip.has(s.id));                                           // كل المحفوظ السابق عبر الأجزاء
   if (!pool.length) return idle;
+  const due = pool.filter((s) => (s.due && s.due <= date) || s.lastQ === 'weak')
+    .sort((a, c) => (a.lastQ === 'weak' ? -1 : c.lastQ === 'weak' ? 1 : (a.due || '').localeCompare(c.due || '')));
+  const want = st.settings.far?.lines || 15;
   const p = st.tpos.far || {}, cycle = p.cycle || 1;
-  let i0 = Math.max(0, pool.findIndex((s) => s.id === p.id)), i = i0, n = 0;
-  const want = st.settings.far?.lines || 15, chunk = [];
-  while (i < pool.length && (n < want || !chunk.length)) { chunk.push(pool[i]); n += pool[i].n || 0; i++; }
-  const next = i < pool.length ? { id: pool[i].id, cycle } : { id: pool[0].id, cycle: cycle + 1 };
-  return { parts: mergeUnits(chunk).map((item) => ({ role: 'far', item })), next, cycle, pct: Math.round((i0 / pool.length) * 100), juz: ready + 1, lines: n };
+  const i0 = Math.max(0, pool.findIndex((s) => s.id === p.id));
+  let chunk = [], n = 0, next = { id: pool[i0].id, cycle };
+  if (due.length) {
+    for (const s of due) {
+      if (n >= want && chunk.length) break;
+      chunk.push(s); n += s.n || 0;
+    }
+    chunk.sort((a, c) => a.id - c.id);
+  } else {
+    let i = i0;
+    while (i < pool.length && (n < want || !chunk.length)) { chunk.push(pool[i]); n += pool[i].n || 0; i++; }
+    next = i < pool.length ? { id: pool[i].id, cycle } : { id: pool[0].id, cycle: cycle + 1 };
+  }
+  return { parts: mergeUnits(chunk).map((item) => ({ role: 'far', item })), next, cycle, pct: Math.round((i0 / pool.length) * 100), juz: ready + 1, lines: n, poolLen: pool.length, dueLen: due.length };
 }
 
 /* ======================= تحميل مسبق لصور الآيات (سرعة الجلب) =======================
@@ -347,19 +359,19 @@ const PREF = new Set(), PQ = [];
 let prefBusy = false;
 function prefetchPages(pages) {
   const night = st.settings.paper === 'night';
-  for (const p of pages) for (const u of M.pageImgs(p, night)) if (!PREF.has(u)) { PREF.add(u); PQ.push(u); }
+  for (const p of pages.slice(0, 2)) for (const u of M.pageImgs(p, night)) if (!PREF.has(u)) { PREF.add(u); PQ.push(u); }
   if (!prefBusy) prefStep();
 }
 function prefStep() {
   if (!PQ.length) { prefBusy = false; return; }
   prefBusy = true;
-  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 120));
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 250));
   idle(() => {
-    const batch = PQ.splice(0, 6);
+    const batch = PQ.splice(0, 3);
     let left = batch.length;
     for (const u of batch) {
       const im = new Image(); im.decoding = 'async'; try { im.fetchPriority = 'low'; } catch (e) { /* */ }
-      im.onload = im.onerror = () => { if (--left === 0) prefStep(); };
+      im.onload = im.onerror = () => { if (--left === 0) setTimeout(prefStep, 120); };
       im.src = u;
     }
   });
@@ -384,7 +396,7 @@ async function aiAsk() {
   const out = $('#aiOut'), btn = $('#aiAsk');
   out.classList.remove('hidden'); out.textContent = '… يفكّر'; btn.disabled = true;
   try {
-    const res = await fetch('api/gemini', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: aiSummary() }) });
+    const res = await fetch('/api/gemini', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ summary: aiSummary() }) });
     const j = await res.json();
     if (!res.ok || j.error) throw new Error(j.error || res.status);
     const n = Number.isInteger(j.linesPerDay) && j.linesPerDay >= 3 && j.linesPerDay <= 6 && j.linesPerDay !== st.settings.linesPerDay ? j.linesPerDay : null;
@@ -411,7 +423,7 @@ function dayItems(date) {
     const t = st.settings.tracks[k];
     parts[k] = [];
     if (!t.on) continue;
-    tr[k] = M.trackChunk(t, st.tpos[k], t.lines + (cr[k] || 0), ex[k]);
+    tr[k] = M.trackChunk(t, st.tpos[k], t.lines + (cr[k] || 0), ex[k], !!st.settings.tracksByThumn);
     const cp = cumulParts(st.thist?.[k] || [], k === 'desc' ? 1 : 0);
     parts[k] = Object.assign([...cp, { role: 'new', item: tr[k].w }], { meta: cp.meta });
   }
@@ -615,6 +627,7 @@ function renderWird0() {
         <span class="ts-n">${iT}/${nT}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
       </button>
       ${isLocked || !item ? '' : `<button class="ts-eye ${tasmee ? 'on' : ''}" id="tsEye" aria-label="${tasmee ? 'إظهار النص' : 'إخفاء النص للتسميع'}">${tasmee ? '🙈' : '👁'}</button>`}
+      ${isLocked || !item ? '' : `<button class="ts-eye ts-focus" id="tsFocus" aria-label="وضع التركيز" title="وضع التركيز"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>`}
     </div>`;
   card.innerHTML = `<div class="wmain">
       ${strip}
@@ -659,6 +672,7 @@ function renderWird0() {
   $('#tTasmee') && ($('#tTasmee').onclick = () => { tasmee = !tasmee; renderWird(); });
   $('#tFull') && ($('#tFull').onclick = () => { st.settings.fullPage = st.settings.fullPage === false; persist(); toast(st.settings.fullPage ? 'تظهر الصفحة كاملة — باقي الآيات باهتة' : 'يظهر ورد اليوم فقط'); renderWird(); });
   $('#tFocus') && ($('#tFocus').onclick = openFocus);
+  $('#tsFocus') && ($('#tsFocus').onclick = openFocus);   // v40: زر وضع التركيز ظاهر في شريط المهمة
   $('#tExtra') && ($('#tExtra').onclick = () => { extraOpen = !extraOpen; renderWird(); });
   $$('[data-x]', card).forEach((b) => (b.onclick = () => addExtra(curTab, item, b.dataset.x, date)));
   $('#paper')?.addEventListener('click', (e) => { const im = e.target.closest('.lnw.in img.ln.t'); if (im && tasmee) im.classList.toggle('peek'); });
@@ -719,7 +733,7 @@ function rateItem(kind, item, q, date) {
   const lg = dayLog(date);
   if (kind === 'new') lg.q = q;
   const P = dayItems(date).parts[kind] || [];
-  if (kind === 'near') {
+  if (kind === 'near' || kind === 'far') {
     lg.snap ||= {};
     for (const id of new Set(P.flatMap((x) => x.item.ids || []))) {
       const seg = st.segments.find((s) => s.id === id);
@@ -728,7 +742,7 @@ function rateItem(kind, item, q, date) {
       else lg.snap[seg.id] = (({ interval, ease, due, last, lastQ, reps, lapses }) => ({ interval, ease, due, last, lastQ, reps, lapses }))(seg);
       SRS.rate(seg, q, date);
     }
-    lg.rated.near = q;
+    lg.rated[kind] = q;
   } else if (kind !== 'new') lg.rated[kind] = q;
   st.ratings = st.ratings.filter((r) => !(r.date === date && r.kind === kind));
   for (const x of P.length ? P.map((y) => y.item) : [item]) st.ratings.push({ date, kind, q, key: segKey(x), s: x.s, a0: x.a0, a1: x.a1 });
@@ -757,6 +771,7 @@ function complete(D, date) {
     st.cursor = M.nextCursor(D.w, st.settings.reverse);
   }
   lg.tr = {};
+  const cycled = [];
   for (const k of ['asc', 'desc']) {
     const c = D.tr[k];
     if (!c) continue;
@@ -764,6 +779,7 @@ function complete(D, date) {
     lg.tr[k] = { s: c.w.s, a0: c.w.a0, a1: c.w.a1, q };
     st.tpos[k] = q === 'good' ? c.next : { ...c.pos, rep: q === 'weak' };   // «يحتاج تثبيت» أو لم يُراجَع ← يُعاد غداً
     if (q === 'good') {                     // الوحدة المتقنة تنتقل غداً إلى «تأكيد» داخل البلوك
+      if (c.cycled) cycled.push(KIND[k].t + ' (دورة ' + c.next.cycle + ')');
       st.thist ||= {};
       st.thist[k] = [...(st.thist[k] || []), { s: c.w.s, a0: c.w.a0, a1: c.w.a1, n: c.w.lines.length }].slice(-16);
     }
@@ -778,7 +794,7 @@ function complete(D, date) {
   st.bestStreak = Math.max(st.bestStreak, streak());
   persist();
   confetti();
-  toast(ahead ? 'أتممت ورد الغد مبكراً 🌟' : 'تمّ ورد اليوم — وفّقك الله 🌿');
+  toast(cycled.length ? `🎉 أتممت دورة ${cycled.join(' و')}!` : ahead ? 'أتممت ورد الغد مبكراً 🌟' : 'تمّ ورد اليوم — وفّقك الله 🌿');
   curTab = null; tasmee = false; unlockNew = false;
   renderAll();
 }
@@ -1013,11 +1029,33 @@ function renderPlan() {
   $('#posNow').textContent = M.describePos(st.cursor);
   $('#sLines').value = s.linesPerDay; $('#sLinesV').textContent = s.linesPerDay;
   $('#sNear').classList.toggle('on', s.nearReview);
+  $('#sBlockDays').value = s.blockDays || 4; $('#sBlockDaysV').textContent = s.blockDays || 4;
+  $('#sFarLines').value = s.far?.lines || 15; $('#sFarLinesV').textContent = s.far?.lines || 15;
+  $('#sTracksThumn').classList.toggle('on', !!s.tracksByThumn);
+  const f = farState(T());
+  $('#reviewStats').innerHTML = f.poolLen
+    ? `المراجعة البعيدة: <b>مفعّلة</b> (${f.poolLen} مقطعاً${f.dueLen ? ` · مستحق اليوم: <b>${f.dueLen}</b>` : ''})`
+    : `المراجعة البعيدة: <b>${f.have} / ${f.need} سطراً</b> من الجزء ${f.juz} لتفعيلها`;
   $('#sBasmala').classList.toggle('on', s.basmala !== false);
   $$('#sDir button').forEach((b) => b.classList.toggle('on', +b.dataset.v === (s.reverse ? 1 : 0)));
   $$('#sPaper button').forEach((b) => b.classList.toggle('on', b.dataset.v === s.paper));
   $$('#sReader button').forEach((b) => b.classList.toggle('on', b.dataset.v === (player?.reader || s.reader || 'qaryou')));
   renderSyncBox();
+}
+
+/* v40: إعدادات منظّمة في أربع مجموعات (تبويبات) + وضع التضمين داخل «رحلتي» */
+const EMBED = new URLSearchParams(location.search).get('embed');   // null | '' (كامل) | 'plan' (الإعدادات فقط)
+const PLAN_GROUPS = [['save', 'الحفظ'], ['review', 'المراجعة'], ['audio', 'الصوت والمصحف'], ['data', 'الحساب والبيانات']];
+function initPlanGroups() {
+  const v = $('#v-plan'), stack = v && v.querySelector('.stack');
+  if (!v || !stack || $('#planTabs')) return;
+  const bar = document.createElement('div');
+  bar.className = 'seg plan-tabs'; bar.id = 'planTabs'; bar.setAttribute('role', 'tablist');
+  bar.innerHTML = PLAN_GROUPS.map(([k, l]) => `<button role="tab" data-pg="${k}">${l}</button>`).join('');
+  stack.parentNode.insertBefore(bar, stack);
+  const set = (k) => { v.dataset.pg = k; $$('#planTabs button').forEach((b) => b.classList.toggle('on', b.dataset.pg === k)); };
+  bar.onclick = (e) => { const b = e.target.closest('button'); if (b) { set(b.dataset.pg); window.scrollTo({ top: 0 }); } };
+  set('save');
 }
 
 function initPlan() {
@@ -1060,6 +1098,11 @@ function initPlan() {
   $('#sLines').oninput = (e) => { st.settings.linesPerDay = +e.target.value; $('#sLinesV').textContent = e.target.value; };
   $('#sLines').onchange = () => { persist(); renderWird(); };
   $('#sNear').onclick = () => { st.settings.nearReview = !st.settings.nearReview; persist(); curTab = null; renderAll(); };
+  $('#sBlockDays').oninput = (e) => { st.settings.blockDays = +e.target.value; $('#sBlockDaysV').textContent = e.target.value; };
+  $('#sBlockDays').onchange = () => { persist(); renderAll(); };
+  $('#sFarLines').oninput = (e) => { st.settings.far = { ...(st.settings.far || {}), lines: +e.target.value }; $('#sFarLinesV').textContent = e.target.value; };
+  $('#sFarLines').onchange = () => { persist(); renderAll(); };
+  $('#sTracksThumn').onclick = () => { st.settings.tracksByThumn = !st.settings.tracksByThumn; persist(); renderAll(); renderPlan(); toast(st.settings.tracksByThumn ? 'تم تفعيل حدود الأثمان في الصاعدة والنازلة' : 'توقّف احترام الأثمان في الصاعدة والنازلة'); };
   $('#sBasmala').onclick = () => { st.settings.basmala = st.settings.basmala === false; persist(); player.basmala = st.settings.basmala !== false; player.calc?.(); player.render?.(); $('#sBasmala').classList.toggle('on', st.settings.basmala !== false); toast(st.settings.basmala !== false ? '🕌 ستُسمَع البسملة في بداية السورة' : 'لن تُسمَع البسملة'); };
   $$('#sDir button').forEach((b) => (b.onclick = () => { st.settings.reverse = b.dataset.v === '1'; persist(); renderAll(); }));
   $('#sReader').innerHTML = READERS.filter((r) => r.id !== 'local').map((r) => `<button data-v="${r.id}">${r.name}</button>`).join('');
@@ -1176,7 +1219,7 @@ function renderStats() {
   const C = 2 * Math.PI * 30;
   const ring = `<svg class="ring" viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="30" stroke-width="8" fill="none"/>
     <circle class="rv" cx="40" cy="40" r="30" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(mastery / 100) * C} ${C}" transform="rotate(-90 40 40)"/>
-    <text x="40" y="46" text-anchor="middle" font-size="17" font-weight="800" font-family="Cairo">${mastery}%</text></svg>`;
+    <text x="40" y="46" text-anchor="middle" font-size="17" font-weight="800" font-family="IBM Plex Sans Arabic">${mastery}%</text></svg>`;
 
   // التكرارات لكل مقطع
   const repList = Object.entries(st.reps).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -1258,7 +1301,7 @@ const theme = () => document.documentElement.dataset.theme || 'light';
 function setTheme(t, silent) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem('wirdi.theme', t);
-  $('meta[name=theme-color]').content = t === 'dark' ? '#0f1114' : '#f6f2ec';
+  $('meta[name=theme-color]').content = t === 'dark' ? '#121212' : '#f6f6f6';
   st.settings.paper = t === 'dark' ? 'night' : 'beige';
   persist();
   if (!silent) { renderAll(); if (F.open) renderFocus(); toast(t === 'dark' ? 'الوضع الليلي 🌙' : 'الوضع النهاري ☀️'); }
@@ -1497,12 +1540,12 @@ async function weekImage() {
   const w = weekSummary(), W = 1080, H = 1350, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
-  try { await document.fonts.load('800 40px Cairo'); await document.fonts.load('600 30px Cairo'); } catch (e) { /* خط النظام */ }
+  try { await document.fonts.load('700 40px "IBM Plex Sans Arabic"'); await document.fonts.load('600 30px "IBM Plex Sans Arabic"'); } catch (e) { /* خط النظام */ }
   const dark = theme() === 'dark';
-  const C = dark ? { bg: '#0f1114', card: '#171a1f', box: '#1e2228', ink: '#ece9e4', mut: '#9aa0a8', acc: '#e2b26a' }
-    : { bg: '#f6f2ec', card: '#fffdf9', box: '#f4efe7', ink: '#221d17', mut: '#7b7166', acc: '#c98a3a' };
+  const C = dark ? { bg: '#121212', card: '#1c1c1c', box: '#242424', ink: '#f2f2f2', mut: '#a3a3a3', acc: '#f2582f' }
+    : { bg: '#f6f6f6', card: '#ffffff', box: '#f3f3f3', ink: '#212121', mut: '#666666', acc: '#f2582f' };
   const rr = (X, Y, w2, h2, r, fill) => { x.beginPath(); x.roundRect(X, Y, w2, h2, r); x.fillStyle = fill; x.fill(); };
-  const F = (wt, sz) => `${wt} ${sz}px Cairo, "Segoe UI", sans-serif`;
+  const F = (wt, sz) => `${wt} ${sz}px "IBM Plex Sans Arabic", "Segoe UI", sans-serif`;
   x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
   rr(60, 60, W - 120, H - 120, 48, C.card);
   x.direction = 'rtl'; x.textAlign = 'right';
@@ -1579,8 +1622,8 @@ async function boot() {
   initMut();
   matchMedia('(max-width:999px)').addEventListener('change', placeSide);
   $('#abPlay').onclick = () => player.toggle();
-  $('#abGood').onclick = () => $('#wirdCard [data-rate=good]')?.click();
-  $('#abWeak').onclick = () => $('#wirdCard [data-rate=weak]')?.click();
+  $('#abGood').onclick = () => $('#wirdCard [data-rate=good], #drTask [data-rate=good]')?.click();   // v40: على الجوال تُنقل البطاقة إلى #drTask
+  $('#abWeak').onclick = () => $('#wirdCard [data-rate=weak], #drTask [data-rate=weak]')?.click();
   applyFz();
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-fz]'); if (b) { e.stopPropagation(); stepFz(+b.dataset.fz); } }, true);
   $('#drClose').onclick = closeDrawer;
@@ -1594,11 +1637,13 @@ async function boot() {
   $$('[data-open=plan]').forEach((b) => (b.onclick = () => switchTab('plan')));
   $$('[data-back]').forEach((b) => (b.onclick = () => switchTab('wird')));
   initPlan();
+  initPlanGroups();
   initFocus();
   initRoad();
   rollover();
   renderAll();
-  if (!st.setupDone) openWizard();
+  if (EMBED === 'plan') switchTab('plan');
+  else if (!st.setupDone) openWizard();
 
   // اختصارات لوحة المفاتيح
   document.addEventListener('keydown', (e) => {

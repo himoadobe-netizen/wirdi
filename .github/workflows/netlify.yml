@@ -1,8 +1,10 @@
 name: Deploy to Netlify (wirdi-himo)
 
-# نشر تلقائي: كل رفع إلى main ← الموقع wirdi-himo.netlify.app (مجلد public + دالة Gemini).
+# نشر تلقائي: كل رفع إلى main ← الموقع الموحّد wirdi-himo.netlify.app.
+# الموقع = «رحلتي» (مجلد hub) على الجذر + وِرْدي (مجلد public) على /wird/ + دالة Gemini — يجمعها tools/build_site.py في dist.
 # العرض: قرار المستخدم (2026-12-11) «خليها ديما ميك ببلش» — الموقع عام دائماً، وكل رفع إلى main يظهر فيه مباشرة.
-# لذلك نلغي حماية تسجيل الدخول بعد كل نشر ونتحقق أن الصفحة تفتح (200)، وإلا يفشل التشغيل.
+# لذلك نلغي حماية تسجيل الدخول بعد كل نشر ونتحقق أن الصفحتين تفتحان (200)، وإلا يفشل التشغيل.
+# (حُذفت مهمة الموقع الثاني wirdi-faqat: قرار المستخدم v39 — رابط واحد.)
 on:
   push:
     branches: [main]
@@ -27,12 +29,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Build the unified site (hub at / + Wirdi at /wird/)
+        run: python3 tools/build_site.py
       - name: Install Netlify CLI
         run: npm i -g netlify-cli@latest
       - name: Deploy (production)
         run: >
           netlify deploy --prod --no-build
-          --dir public --functions netlify/functions
+          --dir dist --functions netlify/functions
           --site "$NETLIFY_SITE_ID"
           --message "gh ${GITHUB_SHA::8}: ${{ github.event.head_commit.message && 'push' || 'manual' }}"
       - name: Keep the site public (user decision)
@@ -40,53 +44,11 @@ jobs:
           curl -sf -X PATCH "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID" \
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H "Content-Type: application/json" \
             -d '{"sso_login":false}' -o /dev/null
-      - name: Verify the site opens (expect 200)
+      - name: Verify both apps open (expect 200)
         run: |
           sleep 5
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://wirdi-himo.netlify.app/index.html)
-          echo "index.html -> $code"
-          test "$code" = "200"
-
-  # الموقع الثاني: رابط «القراءة» المبسّط. نفس ملفات public، ووضع lite يُفعَّل تلقائياً لأن النطاق فيه «faqat».
-  deploy-wird:
-    runs-on: ubuntu-latest
-    env:
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      WIRD_NAME: wirdi-faqat   # ← wirdi-faqat.netlify.app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install Netlify CLI
-        run: npm i -g netlify-cli@latest
-      - name: Ensure the wird-only site exists
-        run: |
-          sid=$(curl -s -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-            "https://api.netlify.com/api/v1/sites?per_page=100" \
-            | python3 -c "import sys,json,os;d=json.load(sys.stdin);print(next((s['id'] for s in d if s.get('name')==os.environ['WIRD_NAME']),''))")
-          if [ -z "$sid" ]; then
-            echo "creating site $WIRD_NAME"
-            sid=$(curl -s -X POST -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H "Content-Type: application/json" \
-              -d "{\"name\":\"$WIRD_NAME\"}" "https://api.netlify.com/api/v1/sites" \
-              | python3 -c "import sys,json;print(json.load(sys.stdin).get('id',''))")
-          fi
-          test -n "$sid"
-          echo "WIRD_SITE_ID=$sid" >> "$GITHUB_ENV"
-      - name: Deploy wird-only (production)
-        run: >
-          netlify deploy --prod --no-build
-          --dir public --functions netlify/functions
-          --site "$WIRD_SITE_ID"
-          --message "wird-only gh ${GITHUB_SHA::8}"
-      - name: Keep it public
-        run: |
-          curl -sf -X PATCH "https://api.netlify.com/api/v1/sites/$WIRD_SITE_ID" \
-            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H "Content-Type: application/json" \
-            -d '{"sso_login":false}' -o /dev/null
-      - name: Verify it opens (expect 200)
-        run: |
-          sleep 5
-          code=$(curl -s -o /dev/null -w "%{http_code}" "https://$WIRD_NAME.netlify.app/index.html")
-          echo "$WIRD_NAME -> $code"
-          test "$code" = "200"
+          for p in index.html wird/index.html; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://wirdi-himo.netlify.app/$p")
+            echo "$p -> $code"
+            test "$code" = "200"
+          done

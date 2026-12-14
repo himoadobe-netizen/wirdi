@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>وِرْدي — حفظ ومراجعة القرآن</title>
 <meta name="description" content="تطبيق شخصي لحفظ ومراجعة القرآن الكريم — مصحف الأوقاف الليبية، رواية قالون">
-<meta name="theme-color" content="#f6f2ec">
+<meta name="theme-color" content="#f6f6f6">
 <meta name="color-scheme" content="light dark">
 <script>
   // الوضع النهاري/الليلي قبل أول رسم (يمنع الوميض) — الاختيار محفوظ في wirdi.theme
@@ -13,8 +13,12 @@
     var t = localStorage.getItem('wirdi.theme');
     if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0f1114' : '#f6f2ec';
+    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#121212' : '#f6f6f6';
   })();
+</script>
+<script>
+  // v40: وضع التضمين داخل «رحلتي» (?embed أو ?embed=plan): يخفي الهيدر والشريط السفلي لأن التطبيق الأم يوفّرهما
+  (function () { var m = /[?&]embed(?:=(\w+))?/.exec(location.search); if (m) { var c = document.documentElement.classList; c.add('embed'); if (m[1] === 'plan') c.add('embed-plan'); } })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,7 +29,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-tab="wird">
@@ -148,7 +152,7 @@
       <button class="btn small" data-back aria-label="رجوع">رجوع ‹</button></div>
     <div class="stack">
 
-      <div class="card surface">
+      <div class="card surface" data-g="save">
         <div class="card-title"><h2>📍 نقطة البداية</h2></div>
         <div class="pos-now">موقعك الحالي: <b id="posNow"></b></div>
         <div class="field">
@@ -170,7 +174,7 @@
         <div class="tools"><button class="btn on" id="pApply">تعيين كنقطة البداية</button></div>
       </div>
 
-      <div class="card surface">
+      <div class="card surface" data-g="save">
         <div class="card-title"><h2>🎯 الكميات اليومية</h2></div>
         <div class="field">
           <label>أسطر الحفظ الجديد يومياً</label>
@@ -187,20 +191,36 @@
         </div>
       </div>
 
-      <div class="card surface">
+      <div class="card surface" data-g="review">
         <div class="card-title"><h2>🧭 مسارا المراجعة</h2></div>
         <div class="note" style="margin-top:0">يتقدّم المسار يوماً بيوم عند تقييمك «متقن»، ويُعاد المقطع غداً إن احتاج تثبيتاً. بعد آخر سورة يبدأ دورة جديدة.</div>
         <div id="trackForm"></div>
       </div>
 
-      <div class="card surface">
+      <div class="card surface" data-g="review">
+        <div class="card-title"><h2>🧠 نظام المراجعة الذكي</h2></div>
+        <div class="pos-now" id="reviewStats"></div>
+        <div class="field">
+          <label>حجم البلوك (أيام قبل التثبيت والتخفيف)</label>
+          <div class="range-row"><input type="range" id="sBlockDays" min="3" max="7" step="1"><span class="v" id="sBlockDaysV"></span></div>
+          <div class="note">تتجمّع الوحدات اليومية في بلوك؛ وعند اكتماله يُثبَّت كاملاً ثم يُخفَّف إلى النصف قبل انتقاله للمراجعة البعيدة.</div>
+        </div>
+        <div class="field">
+          <label>أسطر المراجعة البعيدة يومياً</label>
+          <div class="range-row"><input type="range" id="sFarLines" min="5" max="30" step="1"><span class="v" id="sFarLinesV"></span></div>
+          <div class="note">تعطي الأولوية للمقاطع المستحقة أو الأضعف (SM-2) وتغطي جميع الأجزاء المحفوظة السابقة.</div>
+        </div>
+        <div class="switch"><span>احترام حدود الأثمان في الصاعدة والنازلة</span><button class="tg" id="sTracksThumn" aria-label="احترام الأثمان في المراجعة"></button></div>
+      </div>
+
+      <div class="card surface" data-g="audio">
         <div class="card-title"><h2>🎙 القارئ</h2></div>
         <div class="note" style="margin-top:0">كلهم برواية قالون. يتبدّل الصوت وتوقيت الآيات فوراً في الورد والتركيز ورفيق الطريق والقارئ.</div>
         <div class="seg" id="sReader" style="margin:0;flex-wrap:wrap"></div>
         <div class="switch" style="margin-top:12px"><span>إسماع البسملة في بداية السورة<small class="note" style="display:block;margin:2px 0 0">عند بدء الحفظ أو المراجعة من أول سورة (عدا الفاتحة والتوبة)، إن سجّلها القارئ. القريو يبدأ بالآية مباشرة.</small></span><button class="tg" id="sBasmala" aria-label="إسماع البسملة"></button></div>
       </div>
 
-      <div class="card surface">
+      <div class="card surface" data-g="audio">
         <div class="card-title"><h2>🎨 عرض المصحف</h2></div>
         <div class="seg" id="sPaper" style="margin:0">
           <button data-v="beige">ورقي بيج</button>
@@ -209,7 +229,7 @@
         <div class="tools"><a class="btn" href="viewer.html">📖 تصفّح المصحف كاملاً</a></div>
       </div>
 
-      <div class="card surface" id="syncCard">
+      <div class="card surface" data-g="data" id="syncCard">
         <div class="card-title"><h2>☁️ المزامنة السحابية (Supabase)</h2><span class="meta" id="syncBadge">غير متصل</span></div>
         <p class="note" style="margin-top:0">لمزامنة حفظك ومراجعتك بين الآيفون والكمبيوتر. بياناتك محفوظة محلياً أولاً وتعمل بدون إنترنت.</p>
         <div id="syncLoggedOut">
@@ -231,7 +251,7 @@
         </div>
       </div>
 
-      <div class="card surface">
+      <div class="card surface" data-g="data">
         <div class="card-title"><h2>✨ المخطط الذكي (Gemini)</h2><span class="meta" id="aiBadge">يعمل أونلاين</span></div>
         <p class="note" style="margin-top:0">يقرأ ملخّص إنجازك وتقييماتك (دون أي بيانات شخصية) ويقترح نصيحة وكمية مناسبة. الاقتراح لا يُطبَّق إلا بضغطك، وحدود الآيات تبقى من المصحف دائماً. المفتاح محفوظ سرّاً على الخادم لا في التطبيق.</p>
         <div class="tools"><button class="btn" id="aiAsk">✨ اقترح لي</button></div>
@@ -243,7 +263,7 @@
         </div>
       </div>
 
-      <div class="card surface">
+      <div class="card surface" data-g="data">
         <div class="card-title"><h2>⚙️ البيانات</h2></div>
         <div class="tools">
           <button class="btn danger" id="resetBtn">مسح كل البيانات</button>

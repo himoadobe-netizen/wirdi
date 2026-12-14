@@ -3,22 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#13294b">
+<title>رحلتي</title>
+<meta name="description" content="رحلتي — الورد والأذكار والفيديوهات والانضباط في تطبيق واحد">
+<link rel="prefetch" href="wird/index.html?embed=1">
+<meta name="theme-color" content="#212121">
+<meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>رحلتي</title>
+<meta name="apple-mobile-web-app-title" content="رحلتي">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <script>
-  // الوضع المحفوظ قبل أول رسم (بلا وميض)
-  try { var t = localStorage.getItem('hub.theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; } catch (e) {}
+  // الوضع المحفوظ قبل أول رسم (بلا وميض) — مفتاح مشترك مع وِرْدي: wirdi.theme
+  (function () {
+    var t = localStorage.getItem('wirdi.theme');
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#171717' : '#212121';
+  })();
 </script>
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true"><div class="sp-mark"><svg viewBox="0 0 796 1175" fill="currentColor"><polygon points="398,0 795,738 645,958 314,342 213,342"/><polygon points="87,577 355,577 150,958 0,738"/><polygon points="400,668 534,922 398,1175 264,925"/></svg></div><b>رحلتي</b><i></i></div>
 <main class="app" id="app"></main>
+<div class="wframe-host hidden" id="wirdHost"><iframe class="wframe" id="wframe" title="وِرْدي" allow="autoplay; fullscreen; clipboard-write"></iframe></div>
 
 <!-- تأكيد بعد العودة من يوتيوب -->
 <div class="confirm hidden" id="confirm" role="status" aria-live="polite">

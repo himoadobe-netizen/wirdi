@@ -1,6 +1,7 @@
-# نشر تلقائي من GitHub (himoadobe-netizen/wirdi، فرع main) — لا خطوة بناء: الموقع ملفات ثابتة في public/
+# نشر تلقائي من GitHub (himoadobe-netizen/wirdi، فرع main) عبر .github/workflows/netlify.yml.
+# الموقع موحّد: «رحلتي» (hub) على الجذر + وِرْدي (public) على /wird/ — يُجمَّع في dist بـ python tools/build_site.py.
 # الحماية (تسجيل الدخول بحساب Netlify) إعداد في لوحة الموقع وليست هنا — لا تُغيَّر إلا بموافقة المستخدم.
 [build]
-  publish = "public"
-  command = "echo static"
+  publish = "dist"
+  command = "python3 tools/build_site.py"
   functions = "netlify/functions"
