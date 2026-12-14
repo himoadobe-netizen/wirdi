@@ -1683,12 +1683,12 @@ async function boot() {
   $$('[data-back]').forEach((b) => (b.onclick = () => switchTab('wird')));
   initPlan();
   initPlanGroups();
+  if (EMBED === 'plan') switchTab('plan');
   initFocus();
   initRoad();
   rollover();
   renderAll();
-  if (EMBED === 'plan') switchTab('plan');
-  else if (!st.setupDone) openWizard();
+  if (EMBED !== 'plan' && !st.setupDone) openWizard();
 
   // اختصارات لوحة المفاتيح
   document.addEventListener('keydown', (e) => {

@@ -1148,6 +1148,8 @@ html.embed a[href="viewer.html"]{display:none}
 /* الإعدادات فقط: بلا عنوان ولا زر رجوع (التطبيق الأم يعرضهما) */
 html.embed-plan #v-plan .topbar{display:none}
 html.embed-plan [data-back]{display:none!important}
+html.embed-plan #v-plan{display:block}
+html.embed-plan .view:not(#v-plan){display:none!important}
 
 /* زر وضع التركيز في شريط المهمة (v40) */
 .ts-focus{display:grid;place-items:center;color:#fff;background:var(--accent);border-color:var(--accent)}
