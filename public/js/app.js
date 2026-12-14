@@ -1107,30 +1107,22 @@ function initPlan() {
   $('#pPage').oninput = preview; $('#pLine').oninput = preview;
   preview();
 
-  $('#pApply').onclick = () => {
+  $('#planSaveGo').onclick = () => {
     const c = target();
     if (!c) return toast('موضع غير صالح');
     if (st.demo) {
-      if (!confirm('سيتم مسح بيانات العرض التجريبي والبدء بخطتك الحقيقية من هذا الموضع. متابعة؟')) return;
-      const keep = st.settings; st = defaults(); st.settings = keep; st.setupDone = true;
-    } else if (st.segments.length && !confirm('نقل موضع الحفظ إلى ' + M.describePos(c) + '؟ (يبقى سجلّك ومراجعاتك كما هي)')) return;
-    st.cursor = c; st.since ||= T(); persist(); ahead = false; curTab = null;
-    toast('تم تعيين نقطة البداية'); renderAll(); goWird();
-  };
-
-  $('#planSaveGo').onclick = () => {
-    const p = +$('#pPage').value, l = +$('#pLine').value;
-    if (p >= 1 && p <= 612) {
-      const c = M.ayahAtLine(M.idx(p, l >= 1 && l <= 15 ? l : 1));
-      if (c) st.cursor = c;
-    } else if (!st.cursor || +sel.value !== st.cursor.s || +ay.value !== st.cursor.a) {
-      if (!st.cursor || confirm('حفظ موضع البداية الجديد (' + M.describePos({ s: +sel.value, a: +ay.value }) + ') والبدء؟')) {
-        st.cursor = { s: +sel.value, a: +ay.value };
-      }
+      const keep = st.settings;
+      st = defaults();
+      st.settings = keep;
     }
-    st.setupDone = true; st.since ||= T();
-    persist(); ahead = false; curTab = null;
-    renderAll(); toast('تم حفظ التعديلات — بسم الله نبدأ ✓');
+    st.cursor = c;
+    st.setupDone = true;
+    st.since ||= T();
+    persist();
+    ahead = false;
+    curTab = null;
+    renderAll();
+    toast('تم حفظ التعديلات — بسم الله نبدأ ✓');
     goWird();
   };
 

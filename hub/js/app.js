@@ -641,7 +641,10 @@ function watchFrame() {
   const f = $('#wframe'); if (!f || f.dataset.watched) return;
   f.dataset.watched = '1';
   window.addEventListener('message', (e) => {
-    if (e.data && e.data.type === 'wirdi-go-wird') { location.hash = '#/wird'; }
+    if (e.data && e.data.type === 'wirdi-go-wird') {
+      try { window.WirdiCloud?.pushNow?.(); } catch (err) { /* */ }
+      location.hash = '#/wird';
+    }
   });
   const apply = () => { try { const b = f.contentDocument.body; document.body.classList.toggle('immersive', b.classList.contains('focus-open')); } catch (e) { /* */ } };
   f.addEventListener('load', () => {
