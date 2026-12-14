@@ -85,7 +85,6 @@ export async function push(state) {
 }
 
 export function schedulePush(state) {
-  if (!getUser() || !navigator.onLine) return;
-  clearTimeout(timer);
-  timer = setTimeout(() => { push(state).catch(() => {}); }, 2500);
+  // v41: الرفع التلقائي انتقل إلى js/gate.js (يراقب التخزين ويزامن في الاتجاهين بحلّ التعارض). نُبقي الدالة فارغة كي لا يتضارب رفعان.
+  void state;
 }

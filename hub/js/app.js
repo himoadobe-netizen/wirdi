@@ -7,6 +7,7 @@ const WIRD_STATE_KEY = 'wirdi.v1';
 const THEME_KEY = 'wirdi.theme';
 const WIRD_FRAME = 'wird/index.html?embed=1';
 const WIRD_SETTINGS_FRAME = 'wird/index.html?embed=plan';
+const WIRD_REVIEW_FRAME = 'wird/index.html?embed=plan&pg=review';
 
 /* ---------- أيقونات ---------- */
 const MARK = '<svg class="mark" viewBox="0 0 796 1175" fill="currentColor" aria-hidden="true"><polygon points="398,0 795,738 645,958 314,342 213,342"/><polygon points="87,577 355,577 150,958 0,738"/><polygon points="400,668 534,922 398,1175 264,925"/></svg>';
@@ -110,9 +111,7 @@ async function supaPullTable(table) {
 }
 let syncT = null;
 function scheduleHubPush() {
-  if (!authUser() || !navigator.onLine) return;
-  clearTimeout(syncT);
-  syncT = setTimeout(() => { supaPushTable('hub_state', S).catch(() => {}); }, 2500);
+  // v41: الرفع التلقائي انتقل إلى js/gate.js (مزامنة ثنائية الاتجاه على مستوى التخزين). تُترك فارغة كي لا يتضارب رفعان.
 }
 async function syncAllNow(dir) {
   if (dir === 'push') {
@@ -608,7 +607,8 @@ function viewSettings() {
       <input class="range-inp" id="indTgt" type="range" min="50" max="95" step="5" value="${tgt}">
       <button class="row-btn" style="margin-top:10px" data-act="go" data-href="#/indibat"><span>إدارة بنود الانضباط والمهام الشخصية<small>${((S.discipline && S.discipline.items) || []).length} بنود انضباط</small></span>${ico('back')}</button></div>
     <div class="card"><h3>وِرْدي (القرآن)</h3>
-      <button class="row-btn" data-act="go" data-href="#/settings/wird"><span>إعدادات وِرْدي<small>الحفظ · المراجعة · الصوت والمصحف · المزامنة السحابية</small></span>${ico('back')}</button></div>
+      <button class="row-btn" data-act="go" data-href="#/settings/wird"><span>إعدادات وِرْدي<small>الحفظ · المراجعة · الصوت والمصحف · المزامنة السحابية</small></span>${ico('back')}</button>
+      <button class="row-btn" style="margin-top:8px" data-act="go" data-href="#/settings/wird-review"><span>🧭 إعدادات المراجعة (الصاعدة والنازلة)<small>تعديل عدد الأسطر، السور، التفعيل، ونظام المراجعة الذكي</small></span>${ico('back')}</button></div>
     <div class="card"><h3>🎬 إضافة فيديو أو سلسلة خاصة</h3>
       <p>أضف رابط فيديو يوتيوب لتظهر لك سلسلة خاصة في قسم الفيديوهات والمهم.</p>
       <input class="inp" id="cvUrl" type="url" placeholder="رابط يوتيوب (youtube.com/watch?v=... أو youtu.be/...)" dir="ltr" style="margin-bottom:8px">
@@ -632,8 +632,8 @@ function syncWirdFrame(mode) {
   const host = $('#wirdHost'), f = $('#wframe');
   if (!host || !f) return;
   if (!mode) { host.classList.add('hidden'); return; }
-  const src = mode === 'plan' ? WIRD_SETTINGS_FRAME : WIRD_FRAME;
-  host.classList.toggle('has-top', mode === 'plan');
+  const src = mode === 'plan' ? WIRD_SETTINGS_FRAME : mode === 'review' ? WIRD_REVIEW_FRAME : WIRD_FRAME;
+  host.classList.toggle('has-top', mode === 'plan' || mode === 'review');
   host.classList.remove('hidden');
   if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
 }
@@ -663,6 +663,7 @@ function route() {
   else if (a === 'wird') { frameMode = 'wird'; nav = 'wird'; }
   else if (a === 'settings') {
     if (b === 'wird') { html = topBar('إعدادات الورد', '', '#/settings'); frameMode = 'plan'; }
+    else if (b === 'wird-review') { html = topBar('إعدادات المراجعة', '', '#/settings'); frameMode = 'review'; }
     else html = viewSettings();
     nav = 'settings';
   }

@@ -647,7 +647,16 @@ function renderWird0() {
         <button class="btn ${tasmee ? 'on' : ''}" id="tTasmee">${tasmee ? '🙈 إظهار النص' : '👁 تسميع'}</button>
         <button class="btn ${st.settings.fullPage !== false ? 'on' : ''}" id="tFull" title="إظهار/إخفاء باقي آيات الصفحة">📄 باقي الصفحة</button>
         <button class="btn ink" id="tFocus">◎ التركيز</button>
+        ${(curTab === 'asc' || curTab === 'desc' || curTab === 'far') ? '<button class="btn" id="tRevSettings">⚙️ إعدادات المراجعة</button>' : ''}
       </div>
+      ${(curTab === 'asc' || curTab === 'desc') && item ? `<div class="rev-quick">
+        <span>أسطر ${curTab === 'asc' ? 'الصاعدة' : 'النازلة'} يومياً:</span>
+        <div class="rq-ctl">
+          <button type="button" class="btn small step-btn" data-rq="-1" aria-label="إنقاص الأسطر">−</button>
+          <b>${st.settings.tracks[curTab].lines}</b>
+          <button type="button" class="btn small step-btn" data-rq="1" aria-label="زيادة الأسطر">+</button>
+        </div>
+      </div>` : ''}
       ${item ? '<div id="mutSlot"></div>' : ''}
       ${(curTab === 'new' || part?.role === 'new') && item ? extraHTML(item) : ''}`}
       ${item && !isLocked ? `<div class="rate-label">${curTab === 'near' ? 'هل أتقنت تسميع ما سبق؟' : P.length > 1 ? 'قيّم ورد هذا المسار كاملاً:' : 'قيّم هذا المقطع:'}</div>
@@ -674,6 +683,12 @@ function renderWird0() {
   $('#tFull') && ($('#tFull').onclick = () => { st.settings.fullPage = st.settings.fullPage === false; persist(); toast(st.settings.fullPage ? 'تظهر الصفحة كاملة — باقي الآيات باهتة' : 'يظهر ورد اليوم فقط'); renderWird(); });
   $('#tFocus') && ($('#tFocus').onclick = openFocus);
   $('#tsFocus') && ($('#tsFocus').onclick = openFocus);   // v40: زر وضع التركيز ظاهر في شريط المهمة
+  $('#tRevSettings') && ($('#tRevSettings').onclick = () => { setPlanGroup?.('review'); switchTab('plan'); });
+  $$('[data-rq]', card).forEach((b) => (b.onclick = () => {
+    const trk = st.settings.tracks[curTab]; if (!trk) return;
+    trk.lines = Math.max(2, Math.min(30, (+trk.lines || 10) + +b.dataset.rq));
+    persist(); renderAll(); toast(`أسطر ${curTab === 'asc' ? 'الصاعدة' : 'النازلة'}: ${trk.lines}`);
+  }));
   $('#tExtra') && ($('#tExtra').onclick = () => { extraOpen = !extraOpen; renderWird(); });
   $$('[data-x]', card).forEach((b) => (b.onclick = () => addExtra(curTab, item, b.dataset.x, date)));
   $('#paper')?.addEventListener('click', (e) => { const im = e.target.closest('.lnw.in img.ln.t'); if (im && tasmee) im.classList.toggle('peek'); });
@@ -925,7 +940,7 @@ function trackFormHTML(tr) {
         <label class="mf">من سورة<select class="inp" data-f="from">${surahOpts(t.from)}</select></label>
         <label class="mf">إلى سورة<select class="inp" data-f="to">${surahOpts(t.to)}</select></label>
       </div>
-      <div class="range-row ${t.on ? '' : 'off'}"><span class="lbl">أسطر يومياً</span><input type="range" min="2" max="30" data-f="lines" value="${t.lines}"><span class="v">${t.lines}</span></div>
+      <div class="range-row ${t.on ? '' : 'off'}"><span class="lbl">أسطر يومياً</span><input type="range" min="2" max="30" data-f="lines" value="${t.lines}"><button type="button" class="btn small step-btn" data-step="-1" aria-label="إنقاص">−</button><span class="v">${t.lines}</span><button type="button" class="btn small step-btn" data-step="1" aria-label="زيادة">+</button></div>
     </div>`;
   }).join('');
 }
@@ -940,6 +955,10 @@ function bindTrackForm(root, tr, onChange) {
     const r = $('input[type=range]', el);
     r.oninput = () => { tr[k].lines = +r.value; $('.v', el).textContent = r.value; };
     r.onchange = () => onChange(k, false);
+    $$('[data-step]', el).forEach((b) => (b.onclick = () => {
+      const nxt = Math.max(2, Math.min(30, (+tr[k].lines || 10) + +b.dataset.step));
+      tr[k].lines = nxt; r.value = nxt; $('.v', el).textContent = nxt; onChange(k, false);
+    }));
   });
 }
 
@@ -1047,6 +1066,7 @@ function renderPlan() {
 /* v40: إعدادات منظّمة في أربع مجموعات (تبويبات) + وضع التضمين داخل «رحلتي» */
 const EMBED = new URLSearchParams(location.search).get('embed');   // null | '' (كامل) | 'plan' (الإعدادات فقط)
 const PLAN_GROUPS = [['save', 'الحفظ'], ['review', 'المراجعة'], ['audio', 'الصوت والمصحف'], ['data', 'الحساب والبيانات']];
+let setPlanGroup = null;
 function initPlanGroups() {
   const v = $('#v-plan'), stack = v && v.querySelector('.stack');
   if (!v || !stack || $('#planTabs')) return;
@@ -1055,8 +1075,10 @@ function initPlanGroups() {
   bar.innerHTML = PLAN_GROUPS.map(([k, l]) => `<button role="tab" data-pg="${k}">${l}</button>`).join('');
   stack.parentNode.insertBefore(bar, stack);
   const set = (k) => { v.dataset.pg = k; $$('#planTabs button').forEach((b) => b.classList.toggle('on', b.dataset.pg === k)); };
+  setPlanGroup = set;
   bar.onclick = (e) => { const b = e.target.closest('button'); if (b) { set(b.dataset.pg); window.scrollTo({ top: 0 }); } };
-  set('save');
+  const pg = new URLSearchParams(location.search).get('pg');
+  set(PLAN_GROUPS.some(([k]) => k === pg) ? pg : 'save');
 }
 
 function initPlan() {
