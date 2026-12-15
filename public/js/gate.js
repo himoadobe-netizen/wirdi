@@ -33,7 +33,7 @@
 
   /* ============================ الحساب والسحابة ============================ */
   var TABLES = [
-    { t: 'wirdi_state', k: 'wirdi.v1', empty: function (o) { return !!o.demo || (!o.setupDone && !o.cursor && !(o.segments && o.segments.length) && !Object.keys(o.log || {}).length); } },   // العرض التجريبي أو غير المُعدّ يُعدّ فارغاً
+    { t: 'wirdi_state', k: 'wirdi.v1', empty: function (o) { return !!o.demo || (!(o.segments && o.segments.length) && !Object.keys(o.log || {}).length); } },   // العرض التجريبي يُعدّ فارغاً
     { t: 'hub_state', k: 'hub.v1', empty: function (o) {
       var d = o.discipline || {};
       return !Object.keys(o.done || {}).length && !(o.personal || []).length && !(o.customSeries || []).length && !Object.keys(o.adhkar || {}).length &&
@@ -142,7 +142,6 @@
     logout: function () { lsDel(ACCT); lsDel(META); },
     account: function () { var a = acct(); return a ? a.n : null; },
     sync: function () { return syncAll({ reload: true }); },
-    pushNow: function () { return syncAll({ reload: false }); },
     last: function () { return jparse(ls(LAST)); },
     enabled: cloudOn
   };
@@ -180,10 +179,6 @@
     setTimeout(run, 700);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') run(); });
     window.addEventListener('online', function () { lastRun = 0; run(); });
-    window.addEventListener('storage', function (e) {
-      var i;
-      for (i = 0; i < TABLES.length; i++) if (TABLES[i].k === e.key) { touch(TABLES[i]); return; }
-    });
   }
 
   /* ============================ قفل الموقع ============================ */

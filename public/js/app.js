@@ -779,9 +779,11 @@ function rateItem(kind, item, q, date) {
   renderWird();
 }
 
-function complete(D, date) {
+/* تثبيت تقدّم اليوم. partial=true: يوم لم تُقيَّم كل مهامه — يُثبَّت ما قُيِّم فقط (الجديد ← مقطع + تقدّم المؤشر، والمسار المتقن يتقدّم)
+   وما لم يُقيَّم يبقى كما هو غداً (مثلاً النازل نفس مقطع الأمس). */
+function commitDay(D, date, partial) {
   const lg = dayLog(date);
-  if (D.w) {
+  if (D.w && (!partial || lg.q)) {
     const seg = SRS.newSegment(st, D.w, date, lg.q);
     lg.seg = seg.id;
     st.cursor = M.nextCursor(D.w, st.settings.reverse);
@@ -792,6 +794,7 @@ function complete(D, date) {
     const c = D.tr[k];
     if (!c) continue;
     const q = lg.rated?.[k] || null;
+    if (partial && !q) continue;
     lg.tr[k] = { s: c.w.s, a0: c.w.a0, a1: c.w.a1, q };
     st.tpos[k] = q === 'good' ? c.next : { ...c.pos, rep: q === 'weak' };   // «يحتاج تثبيت» أو لم يُراجَع ← يُعاد غداً
     if (q === 'good') {                     // الوحدة المتقنة تنتقل غداً إلى «تأكيد» داخل البلوك
@@ -800,14 +803,20 @@ function complete(D, date) {
       st.thist[k] = [...(st.thist[k] || []), { s: c.w.s, a0: c.w.a0, a1: c.w.a1, n: c.w.lines.length }].slice(-16);
     }
   }
-  if (D.far?.parts.length) {
+  if (D.far?.parts.length && (!partial || lg.rated?.far)) {
     const q = lg.rated?.far || null, f0 = D.far.parts[0].item;
     lg.tr.far = { s: f0.s, a0: f0.a0, a1: f0.a1, q };
     if (q === 'good') st.tpos.far = D.far.next;
   }
-  curPart = {};
   lg.done = true;
+  if (partial) lg.partial = true;
   st.bestStreak = Math.max(st.bestStreak, streak());
+  return cycled;
+}
+
+function complete(D, date) {
+  const cycled = commitDay(D, date, false);
+  curPart = {};
   persist();
   confetti();
   toast(cycled.length ? `🎉 أتممت دورة ${cycled.join(' و')}!` : ahead ? 'أتممت ورد الغد مبكراً 🌟' : 'تمّ ورد اليوم — وفّقك الله 🌿');
@@ -1351,6 +1360,27 @@ function rollover() {
   if (!st.setupDone || (st.cursor == null && !st.segments.length)) return;
   const t = T();
   st.carry ||= {}; st.graced ||= {};
+  // أيام فائتة قُيِّم بعض مهامها فقط: يُثبَّت ما قُيِّم (الجديد/الصاعد…) ويبقى الباقي كما هو، قبل حساب الترحيل
+  {
+    const S0 = st.settings, d2x = addDays(t, 1);
+    const part = Object.keys(st.log).filter((x) => x < t && diffDays(t, x) <= 60 && !st.log[x].done && !st.log[x].partial &&
+      (st.log[x].q || Object.keys(st.log[x].rated || {}).some((k) => st.log[x].rated[k]))).sort();
+    for (const x of part) {
+      const wasGraced = !!st.graced[x], lx = st.log[x], D0 = dayItems(x);
+      commitDay(D0, x, true);
+      st.graced[x] = true;
+      if (wasGraced) {   // سبق أن رُحِّل عنه «فائت»: نسحب ما رُحِّل عن المهام المُنجزة لئلا يتضاعف الورد
+        const base0 = { new: S0.linesPerDay, asc: S0.tracks.asc.on ? S0.tracks.asc.lines : 0, desc: S0.tracks.desc.on ? S0.tracks.desc.lines : 0 };
+        const done0 = { new: !!lx.q, asc: !!lx.rated?.asc, desc: !!lx.rated?.desc };
+        for (const k of ['new', 'asc', 'desc']) {
+          if (!done0[k] || !base0[k]) continue;
+          const h1 = Math.ceil(base0[k] / 2), h2 = base0[k] - h1;
+          for (const [day, v] of [[t, h1], [d2x, h2]]) if (st.carry[day]?.[k]) st.carry[day][k] = Math.max(0, st.carry[day][k] - v);
+        }
+      }
+    }
+    if (part.length) persist();
+  }
   for (const k of Object.keys(st.carry)) if (k < t) delete st.carry[k];
   let d = st.since || Object.keys(st.log).sort()[0];
   if (!d) { st.since = t; persist(); return; }
